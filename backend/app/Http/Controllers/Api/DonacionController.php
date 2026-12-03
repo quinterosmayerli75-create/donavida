@@ -10,6 +10,9 @@ use App\Support\Reglas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * @group Citas, donaciones y campañas
+ */
 class DonacionController extends Controller
 {
     public function index(Request $request): JsonResponse

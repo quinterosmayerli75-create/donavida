@@ -18,12 +18,13 @@ import {
   IconShieldCheck,
   IconUser,
 } from '@tabler/icons-react'
-import { MapaElegirPunto, ZONAS } from '../../compartido/MapaElegirPunto'
+import { MapaElegirPunto } from '../../compartido/MapaElegirPunto'
+import { ZONAS } from '../../compartido/zonas'
 import { Boton, Campo, CampoClave, MensajeError, RequisitosClave, Selector, SubirArchivo } from '../../compartido/ui'
 import { erroresDeValidacion, mensajeDeError, type ErroresCampos } from '../../compartido/utilidades'
 import { soloLetras, soloNumeros, validarCuenta } from '../../compartido/validaciones'
 import * as api from './api'
-import { rutaInicial, useSesion } from './ContextoSesion'
+import { rutaInicial, useSesion } from './sesion'
 import PanelBienvenida from './PanelBienvenida'
 
 // Módulo 1 (Mayerli): registro en dos pasos.
@@ -55,6 +56,8 @@ const vacio = {
 function PaginaRegistro() {
   const { usuario, guardarSesion } = useSesion()
   const navegar = useNavigate()
+  // Fecha de hoy (AAAA-MM-DD) calculada una sola vez: tope del campo "última donación"
+  const [hoy] = useState(() => new Date().toISOString().slice(0, 10))
   const [parametros] = useSearchParams()
   const [perfil, setPerfil] = useState<Perfil>(parametros.get('perfil') === 'hospital' ? 'hospital' : 'donante')
   const [paso, setPaso] = useState<1 | 2>(1)
@@ -327,7 +330,7 @@ function PaginaRegistro() {
                   <Campo
                     etiqueta="Fecha de tu última donación"
                     type="date"
-                    max={new Date().toISOString().slice(0, 10)}
+                    max={hoy}
                     value={datos.fecha_ultima_donacion}
                     onChange={(e) => cambiar('fecha_ultima_donacion', e.target.value)}
                     error={err('fecha_ultima_donacion')}

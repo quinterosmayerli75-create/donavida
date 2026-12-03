@@ -17,6 +17,33 @@ export interface Hospital {
   usuario: { nombre: string; email: string; telefono: string | null; estado: string }
 }
 
+// Mapa de la red (GET /admin/mapa): dónde se pide sangre y dónde hay donantes
+export interface MapaRed {
+  hospitales: {
+    id: number
+    razon_social: string
+    zona: string | null
+    latitud: number
+    longitud: number
+    solicitudes_abiertas: number
+    unidades_faltantes: number
+  }[]
+  sectores_donantes: { latitud: number; longitud: number; donantes: number; pueden_donar_hoy: number }[]
+  cobertura: {
+    hospital: string
+    zona: string | null
+    grupos: string[]
+    unidades_faltantes: number
+    donantes_que_reciben_aviso: number
+    necesita_campana: boolean
+  }[]
+}
+
+export async function obtenerMapaRed(): Promise<MapaRed> {
+  const respuesta = await clienteApi.get<MapaRed>('/admin/mapa')
+  return respuesta.data
+}
+
 export interface Indicadores {
   donaciones_validas: number
   volumen_total_ml: number

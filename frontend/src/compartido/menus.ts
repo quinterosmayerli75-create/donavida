@@ -78,6 +78,6 @@ export const menus: Record<NombreRol, MenuRol> = {
       { ruta: '/donante/historial', texto: 'Historial', subtitulo: 'Todas tus donaciones', icono: IconHistory },
       { ruta: '/donante/perfil', texto: 'Mi perfil', subtitulo: 'Tus datos de donante', icono: IconUser },
     ],
-    pie: { icono: IconHeart, titulo: 'Gracias por donar', texto: 'Tus 3 donaciones ayudaron a 9 personas.' },
+    pie: { icono: IconHeart, titulo: 'Gracias por donar', texto: 'Cada donación puede ayudar hasta a 3 personas.' },
   },
 }

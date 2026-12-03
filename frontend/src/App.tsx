@@ -7,6 +7,8 @@ import PaginaResumen from './modulos/administrador/PaginaResumen'
 import PaginaUsuarios from './modulos/administrador/PaginaUsuarios'
 import PaginaLogin from './modulos/autenticacion/PaginaLogin'
 import PaginaRegistro from './modulos/autenticacion/PaginaRegistro'
+import PaginaOlvideClave from './modulos/autenticacion/PaginaOlvideClave'
+import PaginaRestablecerClave from './modulos/autenticacion/PaginaRestablecerClave'
 import RutaProtegida from './modulos/autenticacion/RutaProtegida'
 import PaginaCampanasDonante from './modulos/donantes/PaginaCampanasDonante'
 import PaginaHistorial from './modulos/donantes/PaginaHistorial'
@@ -31,6 +33,8 @@ function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<PaginaLogin />} />
       <Route path="/registro" element={<PaginaRegistro />} />
+      <Route path="/olvide-contrasena" element={<PaginaOlvideClave />} />
+      <Route path="/restablecer-contrasena" element={<PaginaRestablecerClave />} />
       <Route path="/prueba-conexion" element={<Inicio />} />
 
       {/* Administrador */}

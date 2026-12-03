@@ -32,7 +32,6 @@ export interface CambiosPerfil {
   nombre?: string
   apellidos?: string
   telefono?: string
-  tipo_sangre_id?: number
   fecha_nacimiento?: string
   sexo?: 'F' | 'M'
   peso_kg?: number | null

@@ -4,7 +4,7 @@ import { IconArrowRight, IconBuildingHospital, IconHeart, IconLock, IconMail, Ic
 import { Boton, Campo, CampoClave, MensajeError, MensajeExito } from '../../compartido/ui'
 import { mensajeDeError } from '../../compartido/utilidades'
 import { iniciarSesion, type NombreRol } from './api'
-import { rutaInicial, useSesion } from './ContextoSesion'
+import { rutaInicial, useSesion } from './sesion'
 import PanelBienvenida from './PanelBienvenida'
 
 // Módulo 1 (Mayerli): pantalla de inicio de sesión.
@@ -112,9 +112,9 @@ function PaginaLogin() {
             <label className="flex items-center gap-1.5 text-texto-suave">
               <input type="checkbox" className="accent-marca" /> Recordarme
             </label>
-            <span className="font-semibold text-marca" title="Próximamente: recuperación por correo">
+            <Link to="/olvide-contrasena" className="font-semibold text-marca">
               Olvidé mi contraseña
-            </span>
+            </Link>
           </div>
 
           {error && (

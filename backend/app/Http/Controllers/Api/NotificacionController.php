@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 /**
  * Módulo 1 (Mayerli): la "campanita" de avisos.
  * Cada usuario solo puede ver y marcar SUS propias notificaciones.
+ *
+ * @group Notificaciones
  */
 class NotificacionController extends Controller
 {

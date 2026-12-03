@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconBuildingHospital, IconDroplet, IconNavigation } from '@tabler/icons-react'
+import { IconBrandWhatsapp, IconBuildingHospital, IconDroplet, IconNavigation } from '@tabler/icons-react'
 import { Cuadro, Fila } from '../../compartido/maqueta'
 import { Boton, Cargando, Etiqueta, Filtros, MensajeError, Tarjeta, Vacio } from '../../compartido/ui'
 import { fechaHora, mensajeDeError } from '../../compartido/utilidades'
@@ -15,6 +15,15 @@ import { distanciaAlHospital, esUrgente, ordenarPorPrioridad, textoDistancia, un
 type Filtro = 'todas' | 'urgentes' | 'cerca'
 
 const KM_CERCA = 5
+
+// Mensaje listo para WhatsApp (wa.me abre la app y deja elegir a quién mandarlo)
+function enlaceWhatsapp(solicitud: SolicitudParaDonante, faltan: number): string {
+  const texto =
+    `🩸 ${solicitud.hospital.razon_social} necesita sangre ${solicitud.tipo_sangre.codigo} ` +
+    `(${faltan} ${faltan === 1 ? 'unidad' : 'unidades'}) hasta el ${fechaHora(solicitud.fecha_limite)}. ` +
+    `Si puedes donar, regístrate en DonaVida: ${window.location.origin}/registro`
+  return `https://wa.me/?text=${encodeURIComponent(texto)}`
+}
 
 function PaginaSolicitudesDonante() {
   const [filtro, setFiltro] = useState<Filtro>('todas')
@@ -94,6 +103,17 @@ function PaginaSolicitudesDonante() {
                 </Etiqueta>
               )}
               {urgente ? <Etiqueta tono="urgente">Urgente</Etiqueta> : <Etiqueta>Normal</Etiqueta>}
+              {/* Compartir la urgencia con amigos y familia: más personas compatibles se enteran */}
+              <a
+                href={enlaceWhatsapp(solicitud, faltan)}
+                target="_blank"
+                rel="noreferrer"
+                title="Compartir por WhatsApp"
+                aria-label="Compartir por WhatsApp"
+                className="grid h-8 w-8 flex-none place-items-center rounded-full border border-borde text-exito hover:bg-exito-suave"
+              >
+                <IconBrandWhatsapp size={17} />
+              </a>
               <Boton variante={urgente ? 'principal' : 'borde'} pequeno disabled={bloqueo !== null} onClick={() => setElegida(solicitud)}>
                 Aceptar
               </Boton>

@@ -26,6 +26,7 @@ class Cita extends Model
     {
         return [
             'fecha_hora' => 'datetime',
+            'recordatorio_enviado_at' => 'datetime',
         ];
     }
 

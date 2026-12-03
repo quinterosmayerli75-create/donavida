@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconBuildingHospital, IconId, IconLock, IconMail, IconMapPin, IconPhone, IconUser } from '@tabler/icons-react'
-import { MapaElegirPunto, ZONAS } from '../../compartido/MapaElegirPunto'
+import { MapaElegirPunto } from '../../compartido/MapaElegirPunto'
+import { ZONAS } from '../../compartido/zonas'
 import { Boton, Campo, CampoClave, Cargando, MensajeError, RequisitosClave, Selector, Ventana } from '../../compartido/ui'
 import { erroresDeValidacion, mensajeDeError, type ErroresCampos } from '../../compartido/utilidades'
 import { soloLetras, soloNumeros, validarCuenta } from '../../compartido/validaciones'
@@ -96,6 +97,8 @@ export function VentanaDonante({ donanteId, alCerrar }: { donanteId: number | nu
 function FormularioDonante({ donanteId, inicial, alCerrar }: { donanteId: number | null; inicial: DatosDonanteAdmin; alCerrar: () => void }) {
   const nuevo = donanteId === null
   const [datos, setDatos] = useState(inicial)
+  // Fecha de hoy calculada una sola vez: tope del campo "última donación"
+  const [hoy] = useState(() => new Date().toISOString().slice(0, 10))
   const [errores, setErrores] = useState<ErroresCampos>({})
   const tipos = useQuery({ queryKey: ['tipos-sangre'], queryFn: obtenerTiposSangre })
   const clienteConsultas = useQueryClient()
@@ -150,7 +153,7 @@ function FormularioDonante({ donanteId, inicial, alCerrar }: { donanteId: number
             <option key={zona}>{zona}</option>
           ))}
         </Selector>
-        <Campo etiqueta="Última donación" type="date" max={new Date().toISOString().slice(0, 10)} value={datos.fecha_ultima_donacion} onChange={(e) => cambiar('fecha_ultima_donacion', e.target.value)} error={err('fecha_ultima_donacion')} />
+        <Campo etiqueta="Última donación" type="date" max={hoy} value={datos.fecha_ultima_donacion} onChange={(e) => cambiar('fecha_ultima_donacion', e.target.value)} error={err('fecha_ultima_donacion')} />
         <Clave nuevo={nuevo} datos={datos} cambiar={cambiar} err={err} />
       </div>
       {guardar.error && Object.keys(errores).length === 0 && (

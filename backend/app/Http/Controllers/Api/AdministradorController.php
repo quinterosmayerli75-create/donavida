@@ -17,6 +17,8 @@ use Illuminate\Validation\Rule;
 /**
  * Módulo 1 (Mayerli): pantallas "Usuarios" y "Campañas" del administrador.
  * Solo accesible con el rol "administrador".
+ *
+ * @group Administrador
  */
 class AdministradorController extends Controller
 {

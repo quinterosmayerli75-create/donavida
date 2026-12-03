@@ -1,18 +1,11 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import * as api from './api'
+import { desactivarAvisos } from './avisosPush'
+import { ContextoSesion } from './sesion'
 
 // Módulo 1 (Mayerli): guarda quién inició sesión y lo comparte con toda la app.
-// Cualquier pantalla puede usar: const { usuario, cerrarSesion } = useSesion()
-
-interface ValorSesion {
-  usuario: api.Usuario | null
-  cargando: boolean
-  guardarSesion: (token: string, usuario: api.Usuario) => void
-  cerrarSesion: () => Promise<void>
-}
-
-const ContextoSesion = createContext<ValorSesion | null>(null)
+// Las pantallas leen la sesión con useSesion() (está en sesion.ts).
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {
   const clienteConsultas = useQueryClient()
@@ -37,6 +30,8 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   async function cerrarSesion() {
     try {
+      // Primero se quitan los avisos push de este dispositivo (todavía con el token válido)
+      await desactivarAvisos().catch(() => undefined)
       await api.cerrarSesion()
     } finally {
       localStorage.removeItem('token')
@@ -48,15 +43,4 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   return (
     <ContextoSesion.Provider value={{ usuario, cargando, guardarSesion, cerrarSesion }}>{children}</ContextoSesion.Provider>
   )
-}
-
-export function useSesion(): ValorSesion {
-  const valor = useContext(ContextoSesion)
-  if (valor === null) throw new Error('useSesion debe usarse dentro de <ProveedorSesion>')
-  return valor
-}
-
-// Ruta inicial de cada rol después de iniciar sesión
-export function rutaInicial(rol: api.NombreRol): string {
-  return { administrador: '/admin', hospital: '/hospital', donante: '/donante' }[rol]
 }

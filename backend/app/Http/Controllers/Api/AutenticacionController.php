@@ -20,12 +20,16 @@ use Illuminate\Support\Facades\Hash;
  *  - registro: te inscribes y te dan tu credencial (token)
  *  - login: muestras correo y contraseña y te dan una credencial nueva
  *  - logout: devuelves la credencial y deja de servir
+ *
+ * @group Autenticación
  */
 class AutenticacionController extends Controller
 {
     /**
      * POST /api/registro/donante
      * Crea el usuario (rol donante) y su perfil de donante en una sola operación.
+     *
+     * @unauthenticated
      */
     public function registrarDonante(Request $request): JsonResponse
     {
@@ -87,6 +91,8 @@ class AutenticacionController extends Controller
      * POST /api/registro/hospital
      * Crea el usuario (rol hospital) en estado "pendiente".
      * No recibe token: debe esperar a que el administrador lo valide.
+     *
+     * @unauthenticated
      */
     public function registrarHospital(Request $request): JsonResponse
     {
@@ -131,6 +137,8 @@ class AutenticacionController extends Controller
 
     /**
      * POST /api/login
+     *
+     * @unauthenticated
      */
     public function iniciarSesion(Request $request): JsonResponse
     {

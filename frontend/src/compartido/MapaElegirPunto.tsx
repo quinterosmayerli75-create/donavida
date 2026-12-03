@@ -1,8 +1,6 @@
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 
-// Zonas de Cochabamba para los selectores
-export const ZONAS = ['Cercado (Centro)', 'Cala Cala', 'Sarco', 'Queru Queru', 'Tupuraya', 'Muyurina', 'Sacaba', 'Quillacollo', 'Tiquipaya', 'Colcapirhua', 'Vinto']
 
 const CENTRO_COCHABAMBA: [number, number] = [-17.3895, -66.1568]
 

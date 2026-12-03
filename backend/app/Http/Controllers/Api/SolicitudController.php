@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @group Hospitales y solicitudes
+ */
 class SolicitudController extends Controller
 {
     public function __construct(private readonly EmparejamientoDonantes $emparejamiento) {}

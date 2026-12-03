@@ -133,6 +133,8 @@ function PaginaInicio() {
   const citas = useCitasDonante()
   const solicitudes = useSolicitudesDonante()
   const bloqueo = useBloqueoReserva()
+  // Año que se imprime en el carnet, calculado una sola vez
+  const [anioActual] = useState(() => new Date().getFullYear())
   const [aceptando, setAceptando] = useState<SolicitudParaDonante | null>(null)
   const [agendandoCampana, setAgendandoCampana] = useState<PuntoCercano | null>(null)
 
@@ -207,7 +209,7 @@ function PaginaInicio() {
             grupo={textoGrupo(datos.tipo_sangre.codigo)}
             vidas={donaciones * PERSONAS_POR_DONACION}
             donaciones={donaciones}
-            anio={new Date().getFullYear()}
+            anio={anioActual}
           />
 
           <Tarjeta

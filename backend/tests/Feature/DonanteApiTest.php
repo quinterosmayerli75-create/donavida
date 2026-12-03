@@ -137,15 +137,13 @@ class DonanteApiTest extends TestCase
             ->assertJsonPath('perfil.puede_donar_hoy', true);
     }
 
-    public function test_el_donante_edita_ubicacion_disponibilidad_y_tipo_de_sangre(): void
+    public function test_el_donante_edita_ubicacion_y_disponibilidad(): void
     {
         $donante = $this->crearDonante();
         $this->iniciarSesionComo($donante);
-        $tipoAPositivo = TipoSangre::where('codigo', 'A+')->first();
 
         $this->putJson('/api/donante/perfil', [
             'nombre' => 'Ana María',
-            'tipo_sangre_id' => $tipoAPositivo->id,
             'latitud' => -17.3935,
             'longitud' => -66.157,
             'zona' => 'Cala Cala',
@@ -153,15 +151,26 @@ class DonanteApiTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('perfil.nombre', 'Ana María')
-            ->assertJsonPath('perfil.tipo_sangre.codigo', 'A+')
             ->assertJsonPath('perfil.zona', 'Cala Cala')
             ->assertJsonPath('perfil.disponible', false);
 
         $donante->refresh();
-        $this->assertSame($tipoAPositivo->id, $donante->tipo_sangre_id);
         $this->assertEquals(-17.3935, (float) $donante->latitud);
         $this->assertFalse($donante->disponible);
         $this->assertSame('Ana María', $donante->usuario->nombre);
+    }
+
+    public function test_el_donante_no_puede_cambiar_su_grupo_sanguineo(): void
+    {
+        $donante = $this->crearDonante();
+        $this->iniciarSesionComo($donante);
+        $tipoOriginal = $donante->tipo_sangre_id;
+
+        $this->putJson('/api/donante/perfil', [
+            'tipo_sangre_id' => TipoSangre::where('codigo', 'A+')->first()->id,
+        ])->assertStatus(422)->assertJsonValidationErrors('tipo_sangre_id');
+
+        $this->assertSame($tipoOriginal, $donante->refresh()->tipo_sangre_id);
     }
 
     public function test_no_acepta_menores_de_18_al_editar(): void

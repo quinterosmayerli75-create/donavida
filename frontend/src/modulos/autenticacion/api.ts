@@ -108,6 +108,22 @@ export async function registrarHospital(datos: DatosRegistroHospital): Promise<s
   return respuesta.data.mensaje
 }
 
+// "Olvidé mi contraseña": la API siempre responde lo mismo, exista o no el correo
+export async function pedirEnlaceRecuperacion(email: string): Promise<string> {
+  const respuesta = await clienteApi.post<{ mensaje: string }>('/contrasena/olvide', { email })
+  return respuesta.data.mensaje
+}
+
+export async function restablecerContrasena(datos: {
+  token: string
+  email: string
+  password: string
+  password_confirmation: string
+}): Promise<string> {
+  const respuesta = await clienteApi.post<{ mensaje: string }>('/contrasena/restablecer', datos)
+  return respuesta.data.mensaje
+}
+
 export async function obtenerTiposSangre(): Promise<TipoSangre[]> {
   const respuesta = await clienteApi.get<TipoSangre[]>('/tipos-sangre')
   return respuesta.data

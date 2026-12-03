@@ -57,6 +57,7 @@ class Donante extends Model
         return [
             'fecha_nacimiento' => 'date',
             'fecha_ultima_donacion' => 'date',
+            'aviso_puede_donar_para' => 'date',
             'disponible' => 'boolean',
             'avisos_correo' => 'boolean',
             'distancia_maxima_km' => 'integer',

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Módulo 1 (Mayerli): el administrador revisa y valida a los hospitales.
  * Solo accesible con el rol "administrador".
+ *
+ * @group Administrador
  */
 class AdministradorHospitalController extends Controller
 {

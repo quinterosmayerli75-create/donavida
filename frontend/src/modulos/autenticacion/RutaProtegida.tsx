@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Cargando } from '../../compartido/ui'
 import type { NombreRol } from './api'
-import { rutaInicial, useSesion } from './ContextoSesion'
+import { rutaInicial, useSesion } from './sesion'
 
 // Módulo 1 (Mayerli): deja pasar solo a usuarios con sesión y con el rol correcto.
 // Si el rol no coincide, lo manda a su propio portal.

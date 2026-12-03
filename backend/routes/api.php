@@ -9,9 +9,12 @@ use App\Http\Controllers\Api\DonacionController;
 use App\Http\Controllers\Api\DonanteController;
 use App\Http\Controllers\Api\HospitalController;
 use App\Http\Controllers\Api\IndicadorController;
+use App\Http\Controllers\Api\MapaRedController;
 use App\Http\Controllers\Api\NotificacionController;
 use App\Http\Controllers\Api\OportunidadDonacionController;
+use App\Http\Controllers\Api\RecuperacionContrasenaController;
 use App\Http\Controllers\Api\SolicitudController;
+use App\Http\Controllers\Api\SuscripcionPushController;
 use App\Http\Middleware\VerificarHospitalActivo;
 use App\Models\Rol;
 use App\Models\TipoSangre;
@@ -45,6 +48,11 @@ Route::get('/tipos-sangre', function () {
 Route::post('/registro/donante', [AutenticacionController::class, 'registrarDonante']);
 Route::post('/registro/hospital', [AutenticacionController::class, 'registrarHospital']);
 Route::post('/login', [AutenticacionController::class, 'iniciarSesion']);
+// "Olvidé mi contraseña": máximo 5 intentos por minuto para frenar abusos
+Route::middleware('throttle:5,1')->group(function () {
+    Route::post('/contrasena/olvide', [RecuperacionContrasenaController::class, 'enviarEnlace']);
+    Route::post('/contrasena/restablecer', [RecuperacionContrasenaController::class, 'restablecer']);
+});
 
 // ---------- Rutas que necesitan token (Authorization: Bearer <token>) ----------
 Route::middleware('auth:sanctum')->group(function () {
@@ -57,6 +65,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notificaciones/no-leidas', [NotificacionController::class, 'contarNoLeidas']);
     Route::patch('/notificaciones/leer-todas', [NotificacionController::class, 'marcarTodasLeidas']);
     Route::patch('/notificaciones/{notificacion}/leer', [NotificacionController::class, 'marcarLeida']);
+    Route::get('/notificaciones/push/clave', [SuscripcionPushController::class, 'clavePublica']);
+    Route::post('/notificaciones/push/suscripcion', [SuscripcionPushController::class, 'guardar']);
+    Route::delete('/notificaciones/push/suscripcion', [SuscripcionPushController::class, 'eliminar']);
 
     Route::middleware('rol:'.Rol::ADMINISTRADOR)->prefix('admin')->group(function () {
         Route::get('/hospitales', [AdministradorHospitalController::class, 'listar']);
@@ -65,6 +76,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/usuarios', [AdministradorController::class, 'usuarios']);
         Route::patch('/usuarios/{usuario}/estado', [AdministradorController::class, 'cambiarEstado']);
         Route::get('/campanas', [AdministradorController::class, 'campanas']);
+        Route::get('/mapa', MapaRedController::class);
         Route::post('/hospitales', [AdministradorController::class, 'crearHospital']);
         Route::put('/hospitales/{hospital}', [AdministradorController::class, 'actualizarHospital']);
         Route::post('/donantes', [AdministradorController::class, 'crearDonante']);

@@ -1,25 +1,24 @@
 import { useState, type FormEvent } from 'react'
 import { IconAdjustments, IconMapPin, IconUser } from '@tabler/icons-react'
-import { MapaElegirPunto, ZONAS } from '../../compartido/MapaElegirPunto'
+import { MapaElegirPunto } from '../../compartido/MapaElegirPunto'
+import { ZONAS } from '../../compartido/zonas'
 import { Fila, Interruptor } from '../../compartido/maqueta'
 import { Boton, Campo, Cargando, MensajeError, MensajeExito, Selector, Tarjeta } from '../../compartido/ui'
 import { erroresDeValidacion, mensajeDeError } from '../../compartido/utilidades'
 import { soloLetras, soloNumeros } from '../../compartido/validaciones'
 import type { PerfilDonante } from './api'
-import { useActualizarPerfil, usePerfilDonante, useTiposSangre } from './consultas'
+import { useActualizarPerfil, usePerfilDonante } from './consultas'
 
 // Donante › Mi perfil
 // GET /donante/perfil para cargar y PUT /donante/perfil para guardar (solo se envía lo que cambia en cada tarjeta).
-// El CI y el correo no se pueden cambiar desde aquí.
+// El CI, el correo y el grupo sanguíneo no se pueden cambiar desde aquí.
 
 function DatosPersonales({ perfil }: { perfil: PerfilDonante }) {
-  const tipos = useTiposSangre()
   const guardar = useActualizarPerfil()
   const [datos, setDatos] = useState({
     nombre: perfil.nombre,
     apellidos: perfil.apellidos,
     telefono: perfil.telefono,
-    tipo_sangre_id: perfil.tipo_sangre.id,
     zona: perfil.zona ?? '',
     direccion: perfil.direccion ?? '',
   })
@@ -60,19 +59,8 @@ function DatosPersonales({ perfil }: { perfil: PerfilDonante }) {
             onChange={(e) => setDatos({ ...datos, telefono: soloNumeros(e.target.value) })}
           />
           <Campo etiqueta="Correo" value={perfil.email} disabled ayuda="No se puede cambiar" />
-          <Selector
-            etiqueta="Grupo sanguíneo"
-            obligatorio
-            value={datos.tipo_sangre_id}
-            error={error('tipo_sangre_id')}
-            onChange={(e) => setDatos({ ...datos, tipo_sangre_id: Number(e.target.value) })}
-          >
-            {(tipos.data ?? [perfil.tipo_sangre]).map((tipo) => (
-              <option key={tipo.id} value={tipo.id}>
-                {tipo.codigo.replace('-', '−')}
-              </option>
-            ))}
-          </Selector>
+          {/* El grupo sanguíneo no se cambia aquí: si está mal, lo corrige el administrador */}
+          <Campo etiqueta="Grupo sanguíneo" value={perfil.tipo_sangre.codigo.replace('-', '−')} disabled ayuda="No se puede cambiar" />
           <Selector etiqueta="Zona" value={datos.zona} error={error('zona')} onChange={(e) => setDatos({ ...datos, zona: e.target.value })}>
             <option value="">Sin zona</option>
             {zonas.map((zona) => (

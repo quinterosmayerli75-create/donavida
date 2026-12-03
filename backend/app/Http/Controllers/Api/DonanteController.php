@@ -21,6 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Todas las rutas usan el token del donante que inició sesión:
  * nadie puede ver ni editar el perfil de otra persona, porque el donante
  * siempre se obtiene del usuario dueño del token ($request->user()).
+ *
+ * @group Donantes
  */
 class DonanteController extends Controller
 {

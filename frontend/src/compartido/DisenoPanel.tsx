@@ -2,9 +2,11 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { IconCirclePlus, IconDroplet, IconLogout } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Boton } from './ui'
+import BannerAvisos from '../modulos/autenticacion/BannerAvisos'
 import Campanita from '../modulos/autenticacion/Campanita'
-import { useSesion } from '../modulos/autenticacion/ContextoSesion'
+import { useSesion } from '../modulos/autenticacion/sesion'
 import { obtenerHospitales } from '../modulos/administrador/api'
+import { obtenerHistorial } from '../modulos/donantes/api'
 import { obtenerSolicitudesDonante } from '../modulos/donantes/apiPortal'
 import { obtenerSolicitudesHospital } from '../modulos/hospitales/api'
 import { claveSolicitudesHospital, solicitudVigente } from '../modulos/hospitales/solicitudes'
@@ -33,8 +35,24 @@ function DisenoPanel() {
     enabled: usuario?.rol.nombre === 'donante',
     refetchInterval: 60_000,
   })
+  // Para el contador de impacto del donante (misma consulta que la pantalla Historial)
+  const historialDonante = useQuery({
+    queryKey: ['donante', 'historial'],
+    queryFn: obtenerHistorial,
+    enabled: usuario?.rol.nombre === 'donante',
+  })
 
   if (usuario === null) return null
+
+  // Cada donación de sangre se separa en glóbulos rojos, plasma y plaquetas: puede ayudar hasta a 3 personas
+  let textoPie = menus[usuario.rol.nombre].pie.texto
+  const totalDonaciones = historialDonante.data?.total_donaciones
+  if (usuario.rol.nombre === 'donante' && totalDonaciones !== undefined) {
+    textoPie =
+      totalDonaciones === 0
+        ? 'Tu primera donación puede ayudar hasta a 3 personas.'
+        : `Tus ${totalDonaciones} ${totalDonaciones === 1 ? 'donación puede' : 'donaciones pueden'} haber ayudado hasta a ${totalDonaciones * 3} personas.`
+  }
 
   const solicitudesActivas = solicitudesHospital.data?.filter((solicitud) =>
     solicitudVigente(solicitud, solicitudesHospital.dataUpdatedAt),
@@ -125,7 +143,7 @@ function DisenoPanel() {
             <IconoPie size={16} />
             {menu.pie.titulo}
           </b>
-          <p className="mt-1.5 text-xs leading-relaxed text-texto-suave">{menu.pie.texto}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-texto-suave">{textoPie}</p>
         </div>
         <button onClick={cerrarSesion} className="flex items-center gap-2 px-2 pt-3 text-[13px] text-texto-suave hover:text-marca">
           <IconLogout size={17} />
@@ -165,6 +183,7 @@ function DisenoPanel() {
           )}
         </header>
         <div className="px-7 pb-10 pt-6">
+          {usuario.rol.nombre === 'donante' && <BannerAvisos />}
           <Outlet />
         </div>
       </main>

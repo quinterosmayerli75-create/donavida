@@ -1,22 +1,12 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { IconBuildingHospital, IconCheck, IconMapPin } from '@tabler/icons-react'
 import { Boton, Etiqueta } from '../../compartido/ui'
-import { haceCuanto, mensajeDeError } from '../../compartido/utilidades'
-import { desactivarHospital, validarHospital, type Hospital } from './api'
+import { haceCuanto } from '../../compartido/utilidades'
+import { useAccionHospital } from './acciones'
+import type { Hospital } from './api'
 
 // Piezas que comparten las pantallas del administrador.
-
-// Validar o desactivar un hospital; al terminar se recargan las listas
-export function useAccionHospital() {
-  const clienteConsultas = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, accion }: { id: number; accion: 'validar' | 'desactivar' }) =>
-      accion === 'validar' ? validarHospital(id) : desactivarHospital(id),
-    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: ['admin'] }),
-    onError: (error) => alert(mensajeDeError(error)),
-  })
-}
+// (La acción de validar/desactivar está en acciones.ts)
 
 // Fila de un hospital pendiente con su botón "Validar"
 export function FilaPendiente({ hospital }: { hospital: Hospital }) {

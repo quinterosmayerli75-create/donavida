@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * @group Citas, donaciones y campañas
+ */
 class CitaController extends Controller
 {
     public function __construct(private readonly GestionCitas $gestion) {}

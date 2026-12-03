@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
@@ -28,6 +29,8 @@ function PaginaResumen() {
   const usuarios = useQuery({ queryKey: ['admin', 'usuarios'], queryFn: obtenerUsuarios })
   const campanas = useQuery({ queryKey: ['admin', 'campanas'], queryFn: obtenerCampanas })
   const consultas = [indicadores, hospitales, usuarios, campanas]
+  // Mes actual (AAAA-MM) calculado una sola vez, para contar los donantes nuevos
+  const [mesActual] = useState(() => new Date().toISOString().slice(0, 7))
 
   if (consultas.some((c) => c.isLoading)) return <Cargando />
   const error = consultas.find((c) => c.error)?.error
@@ -39,7 +42,6 @@ function PaginaResumen() {
   const pendientes = hospitales.data.filter((h) => !h.verificado && h.usuario.estado !== 'inactivo')
   const validados = hospitales.data.filter((h) => h.verificado).length
   const donantes = usuarios.data.usuarios.filter((u) => u.rol === 'donante')
-  const mesActual = new Date().toISOString().slice(0, 7)
   const nuevosEsteMes = donantes.filter((u) => u.created_at.startsWith(mesActual)).length
   const citas = datos.citas_por_estado
   const citasCerradas = citas.asistio + citas.no_asistio

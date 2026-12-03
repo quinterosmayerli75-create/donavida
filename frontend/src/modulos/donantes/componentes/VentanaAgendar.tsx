@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { IconCalendarEvent } from '@tabler/icons-react'
+import { IconCalendarEvent, IconClockX } from '@tabler/icons-react'
 import { Boton, Campo, MensajeError, MensajeExito, Selector, Ventana } from '../../../compartido/ui'
 import { fechaHora, hora, mensajeDeError } from '../../../compartido/utilidades'
 import type { CampanaParaDonante, SolicitudParaDonante } from '../apiPortal'
@@ -38,8 +38,19 @@ function VentanaAgendar({ origen, alCerrar }: { origen: OrigenCita; alCerrar: ()
 
   // Solicitud: desde dentro de 1 hora hasta su fecha límite
   // (useState con función: se calcula una sola vez, al abrir la ventana)
-  const [minimo] = useState(() => aCampoFecha(new Date(Math.ceil((Date.now() + 60 * 60 * 1000) / MEDIA_HORA) * MEDIA_HORA)))
+  const [primerHorario] = useState(() => new Date(Math.ceil((Date.now() + 60 * 60 * 1000) / MEDIA_HORA) * MEDIA_HORA))
+  const [ahora] = useState(() => Date.now())
+  const minimo = aCampoFecha(primerHorario)
   const [turnos] = useState(() => (origen.tipo === 'campana' ? turnosDeCampana(origen.campana) : []))
+
+  // ¿Todavía se puede agendar esta solicitud? Hace falta al menos 1 hora antes de su fecha límite.
+  const limiteSolicitud = origen.tipo === 'solicitud' ? new Date(origen.solicitud.fecha_limite) : null
+  let plazoTerminado: string | null = null
+  if (limiteSolicitud !== null && limiteSolicitud.getTime() <= ahora) {
+    plazoTerminado = `El plazo de esta solicitud terminó el ${fechaHora(limiteSolicitud.toISOString())}. Ya no se pueden agendar citas.`
+  } else if (limiteSolicitud !== null && primerHorario.getTime() > limiteSolicitud.getTime()) {
+    plazoTerminado = `La solicitud cierra el ${fechaHora(limiteSolicitud.toISOString())} y las citas se piden con al menos 1 hora de anticipación. Ya no queda tiempo para agendar.`
+  }
 
   const [fechaSolicitud, setFechaSolicitud] = useState(minimo)
   const [turnoCampana, setTurnoCampana] = useState(turnos[0] ?? '')
@@ -88,7 +99,15 @@ function VentanaAgendar({ origen, alCerrar }: { origen: OrigenCita; alCerrar: ()
           </div>
         </div>
 
-        {origen.tipo === 'solicitud' ? (
+        {origen.tipo === 'solicitud' && plazoTerminado !== null ? (
+          <div className="flex items-start gap-3 rounded-2xl border border-aviso/30 bg-aviso-suave p-4">
+            <IconClockX size={22} className="flex-none text-aviso" />
+            <div>
+              <b className="block text-[13px]">Ya pasó el tiempo para esta solicitud</b>
+              <small className="text-xs text-texto-suave">{plazoTerminado}</small>
+            </div>
+          </div>
+        ) : origen.tipo === 'solicitud' ? (
           <Campo
             etiqueta="Día y hora"
             type="datetime-local"
@@ -97,6 +116,7 @@ function VentanaAgendar({ origen, alCerrar }: { origen: OrigenCita; alCerrar: ()
             max={aCampoFecha(new Date(origen.solicitud.fecha_limite))}
             value={fechaSolicitud}
             onChange={(e) => setFechaSolicitud(e.target.value)}
+            ayuda={`Elige entre el ${fechaHora(primerHorario.toISOString())} y el ${fechaHora(origen.solicitud.fecha_limite)}`}
           />
         ) : turnos.length > 0 ? (
           <Selector etiqueta="Horario" obligatorio value={turnoCampana} onChange={(e) => setTurnoCampana(e.target.value)}>
@@ -116,7 +136,7 @@ function VentanaAgendar({ origen, alCerrar }: { origen: OrigenCita; alCerrar: ()
           <Boton type="button" onClick={alCerrar}>
             Cancelar
           </Boton>
-          <Boton type="submit" variante="principal" disabled={reservar.isPending || (origen.tipo === 'campana' && turnos.length === 0)}>
+          <Boton type="submit" variante="principal" disabled={reservar.isPending || (origen.tipo === 'campana' && turnos.length === 0) || plazoTerminado !== null}>
             {reservar.isPending ? 'Agendando...' : 'Confirmar cita'}
           </Boton>
         </div>

@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { IconBell, IconBellOff } from '@tabler/icons-react'
+import { IconBell, IconBellOff, IconBellRinging } from '@tabler/icons-react'
 import { haceCuanto } from '../../compartido/utilidades'
 import * as api from './api'
+import { renovarSuscripcion, sonarTin, useAvisosPush } from './avisosPush'
 
 // Módulo 1 (Mayerli): campanita de avisos con el globito de no leídas.
-// Por ahora pregunta a la API cada 30 segundos; luego se cambia por Laravel Echo (tiempo real).
+// Los avisos llegan al momento por push (service worker); además pregunta a la API cada 30 segundos
+// por si el navegador no permite avisos push.
 function Campanita() {
   const clienteConsultas = useQueryClient()
   const [abierta, setAbierta] = useState(false)
   const contenedor = useRef<HTMLDivElement>(null)
+  const avisos = useAvisosPush()
+  // Para no sonar dos veces el "tin" por el mismo aviso (push + consulta cada 30 s)
+  const ultimoTin = useRef(0)
+  const cantidadAnterior = useRef<number | null>(null)
 
   const noLeidas = useQuery({ queryKey: ['notificaciones', 'no-leidas'], queryFn: api.contarNoLeidas, refetchInterval: 30000 })
   const lista = useQuery({ queryKey: ['notificaciones', 'lista'], queryFn: api.listarNotificaciones, enabled: abierta })
@@ -17,6 +23,36 @@ function Campanita() {
   const actualizar = () => clienteConsultas.invalidateQueries({ queryKey: ['notificaciones'] })
   const leerUna = useMutation({ mutationFn: api.marcarLeida, onSuccess: actualizar })
   const leerTodas = useMutation({ mutationFn: api.marcarTodasLeidas, onSuccess: actualizar })
+
+  // Si el usuario ya había dado permiso, se vuelve a guardar este dispositivo para su cuenta
+  useEffect(() => {
+    renovarSuscripcion()
+  }, [])
+
+  // Aviso push recibido con DonaVida abierta: suena el "tin" y se actualiza todo al momento
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    function alRecibir(evento: MessageEvent) {
+      if (evento.data?.tipo !== 'aviso-nuevo') return
+      ultimoTin.current = Date.now()
+      sonarTin()
+      clienteConsultas.invalidateQueries({ queryKey: ['notificaciones'] })
+      clienteConsultas.invalidateQueries({ queryKey: ['donante', 'solicitudes'] })
+    }
+    navigator.serviceWorker.addEventListener('message', alRecibir)
+    return () => navigator.serviceWorker.removeEventListener('message', alRecibir)
+  }, [clienteConsultas])
+
+  // Sin push: si el número de no leídas sube entre una consulta y otra, también suena
+  useEffect(() => {
+    if (noLeidas.data === undefined) return
+    const anterior = cantidadAnterior.current
+    cantidadAnterior.current = noLeidas.data
+    if (anterior !== null && noLeidas.data > anterior && Date.now() - ultimoTin.current > 60000) {
+      ultimoTin.current = Date.now()
+      sonarTin()
+    }
+  }, [noLeidas.data])
 
   // Cerrar el panel al hacer clic fuera de él
   useEffect(() => {
@@ -54,6 +90,23 @@ function Campanita() {
               </button>
             )}
           </div>
+          {avisos.estado !== 'cargando' && avisos.estado !== 'activo' && (
+            <div className="flex items-center gap-3 border-b border-borde bg-fondo px-4 py-3">
+              <IconBellRinging size={20} className="flex-none text-marca" />
+              <div className="flex-1 text-xs">
+                <b className="block text-[13px]">Avisos en este dispositivo</b>
+                {avisos.estado === 'pendiente' && <span className="text-texto-suave">Te avisamos al instante, aunque DonaVida esté cerrada.</span>}
+                {avisos.estado === 'bloqueado' && <span className="text-texto-suave">Los bloqueaste. Actívalos en el candado de la barra de direcciones.</span>}
+                {avisos.estado === 'no-soportado' && <span className="text-texto-suave">Este navegador no permite avisos. En iPhone, agrega DonaVida a la pantalla de inicio.</span>}
+                {avisos.error && <span className="mt-1 block text-marca">{avisos.error}</span>}
+              </div>
+              {avisos.estado === 'pendiente' && (
+                <button onClick={avisos.activar} disabled={avisos.activando} className="rounded-full bg-marca px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+                  {avisos.activando ? 'Activando...' : 'Activar'}
+                </button>
+              )}
+            </div>
+          )}
           <div className="max-h-96 overflow-y-auto">
             {lista.isLoading && <p className="p-4 text-texto-suave">Cargando...</p>}
             {lista.data?.length === 0 && (

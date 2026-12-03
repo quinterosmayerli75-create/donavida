@@ -67,6 +67,93 @@ npm run dev                   # http://localhost:5173
 
 Si la página muestra los 8 tipos de sangre, frontend y backend están conectados ✅
 
+### 5. Avisos push y correos (en otra terminal)
+
+Los avisos que salen arriba de la pantalla (como WhatsApp, con sonido, aunque DonaVida esté cerrada) y los correos los envía la cola. Una sola vez, crea las claves de los avisos y cópialas al `.env` del backend:
+
+```powershell
+cd backend
+$env:OPENSSL_CONF="C:\php84\extras\ssl\openssl.cnf"   # solo Windows: la carpeta extras\ssl de tu PHP
+php artisan donavida:claves-push                      # copia VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY al .env
+php artisan queue:work --tries=3                      # deja esta terminal abierta
+```
+
+Luego entra como donante en **Chrome o Edge**, toca **Activar avisos** y acepta el permiso. Cuando un hospital publique una solicitud compatible, el aviso llega aunque la pestaña esté cerrada.
+
+- En el **celular** los avisos necesitan que la app esté publicada con **HTTPS** (en `localhost` solo funcionan en la misma computadora).
+- En **iPhone** primero hay que agregar DonaVida a la pantalla de inicio (Compartir → *Agregar a inicio*), iOS 16.4 o superior.
+
+### 6. Avisos automáticos (en otra terminal)
+
+El recordatorio 2 horas antes de cada cita y el aviso "¡Ya puedes donar otra vez!" los manda el programador de tareas:
+
+```bash
+cd backend
+php artisan schedule:work          # deja esta terminal abierta
+```
+
+Para probarlos al momento sin esperar: `php artisan donavida:recordar-citas` y `php artisan donavida:avisar-puede-donar`.
+
+### 7. Probar en el celular (túnel HTTPS, gratis)
+
+Los avisos push solo funcionan en direcciones `https://`. Para probarlos en el celular sin publicar la app, se usa un túnel de Cloudflare que da una dirección temporal a tu computadora:
+
+```powershell
+winget install --id Cloudflare.cloudflared -e   # una sola vez
+cd frontend
+$env:VITE_API_URL="/api"                        # la página y la API salen por la misma dirección
+npm run dev
+```
+
+En otra terminal:
+
+```powershell
+cloudflared tunnel --url http://localhost:5173
+```
+
+Copia la dirección `https://....trycloudflare.com` que aparece y ábrela en el celular. Funciona solo mientras la computadora esté prendida con el backend, la cola y `npm run dev`; cada vez que lo enciendes la dirección cambia.
+
+## Documentación de la API
+
+Con el backend encendido: **http://localhost:8000/docs** (agrupada por módulo, con botón "Probar"). Si cambias rutas, vuelve a generarla con `php artisan scribe:generate`.
+
+## Correo real
+
+Mientras `MAIL_MAILER=log`, los correos solo se guardan en `backend/storage/logs/laravel.log`. Para enviarlos de verdad, cambia en `backend/.env`:
+
+```dotenv
+# Opción A: Mailtrap (correos de prueba que se ven en mailtrap.io, no llegan a nadie)
+MAIL_MAILER=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=<usuario de Mailtrap>
+MAIL_PASSWORD=<contraseña de Mailtrap>
+
+# Opción B: Gmail (llegan de verdad). Usa una "contraseña de aplicación", no tu contraseña normal
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<tu correo de Gmail>
+MAIL_PASSWORD=<contraseña de aplicación de 16 letras>
+
+MAIL_FROM_ADDRESS="<el mismo correo>"
+MAIL_FROM_NAME="DonaVida"
+```
+
+Después reinicia `php artisan queue:work`.
+
+## Publicar en internet (checklist)
+
+Para que los avisos lleguen a los celulares la app debe estar en una dirección **HTTPS**:
+
+- [ ] Backend (Laravel + MySQL) en el servidor, con `APP_ENV=production`, `APP_DEBUG=false` y `APP_URL` con la dirección real.
+- [ ] `FRONTEND_URL` con la dirección de la página (se usa en el enlace de "Olvidé mi contraseña").
+- [ ] Claves `VAPID_*` nuevas para ese servidor (`php artisan donavida:claves-push`).
+- [ ] `php artisan queue:work` funcionando siempre (supervisor o el panel del hosting).
+- [ ] Tarea cron cada minuto: `php artisan schedule:run`.
+- [ ] Frontend: `VITE_API_URL=https://<api>/api` y `npm run build`; subir la carpeta `frontend/dist`.
+- [ ] Que el servidor del frontend devuelva `index.html` en todas las rutas (por ejemplo `/donante/solicitudes`).
+
 ## Probar el módulo de hospitales en Thunder Client
 
 1. Con la API iniciada y los seeders cargados, importa la [colección del módulo 3](docs/postman/DonaVida-Modulo3-Hospitales.postman_collection.json) desde **Collections → Import**. Si las variables no aparecen, agrégalas a un entorno activo. Usa `base_url=http://127.0.0.1:8000/api`.

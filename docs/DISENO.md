@@ -75,6 +75,7 @@ function PaginaSolicitudes() {
 - El token se envía solo en cada petición con `clienteApi` (`src/api/cliente.ts`).
 - El título de la barra superior y el menú salen de `src/compartido/menus.ts`.
 - Las rutas están protegidas por rol en `src/App.tsx`.
+- **Avisos push:** todo aviso que se guarde en la tabla `notificaciones` (`Notificacion::create(...)`) se envía solo al celular o la computadora del usuario, si los activó. No hay que hacer nada más en cada módulo. La lógica está en `src/modulos/autenticacion/avisosPush.ts`, `public/sw.js` y `backend/app/Jobs/EnviarNotificacionPush.php`.
 
 ## 6. Cómo conectar la lógica de tu rol
 

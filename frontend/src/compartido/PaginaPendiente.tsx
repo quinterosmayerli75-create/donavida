@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import { IconTool } from '@tabler/icons-react'
-import { useSesion } from '../modulos/autenticacion/ContextoSesion'
+import { useSesion } from '../modulos/autenticacion/sesion'
 import { menus } from './menus'
 import { Etiqueta, Tarjeta } from './ui'
 

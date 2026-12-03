@@ -7,7 +7,7 @@ import { MapaElegirPunto } from '../../compartido/MapaElegirPunto'
 import { Boton, Cargando, Etiqueta, Filtros, MensajeError, Tabla, Tarjeta, Vacio } from '../../compartido/ui'
 import { fechaCorta, mensajeDeError } from '../../compartido/utilidades'
 import { obtenerHospitales, type Hospital } from './api'
-import { useAccionHospital } from './componentes'
+import { useAccionHospital } from './acciones'
 import { VentanaHospital } from './Formularios'
 
 type Filtro = 'todos' | 'validados' | 'pendientes' | 'desactivados'

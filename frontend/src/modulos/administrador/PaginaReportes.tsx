@@ -4,6 +4,7 @@ import { Cargando, Cifra, Etiqueta, MensajeError, Tarjeta } from '../../comparti
 import { mensajeDeError } from '../../compartido/utilidades'
 import { obtenerIndicadores } from './api'
 import { BarrasGrupo } from '../../compartido/graficos'
+import MapaRed from './MapaRed'
 
 function ListaColores({ filas }: { filas: (readonly [string, number, string])[] }) {
   return (
@@ -102,6 +103,8 @@ function PaginaReportes() {
           </Tarjeta>
         </div>
       </div>
+
+      <MapaRed />
     </div>
   )
 }

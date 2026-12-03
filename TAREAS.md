@@ -8,19 +8,19 @@ Los 4 integrantes trabajan en **backend y frontend**. Cada uno es dueño de un m
 **Tablas:** `usuarios`, `roles`, `notificaciones`
 
 Backend:
-- [ ] `POST /api/registro`: registro de donante (crea usuario + donante) y de hospital (crea usuario + hospital con `verificado = false`)
-- [ ] `POST /api/login` y `POST /api/logout` con Laravel Sanctum (tokens)
-- [ ] Middleware de roles (`administrador`, `hospital`, `donante`)
-- [ ] Recuperación de contraseña por correo
-- [ ] Administrador: listar y validar hospitales
-- [ ] Notificaciones: listar, marcar como leída, contador de no leídas
-- [ ] Tiempo real con Laravel Reverb (`php artisan install:broadcasting`)
+- [x] `POST /api/registro`: registro de donante (crea usuario + donante) y de hospital (crea usuario + hospital con `verificado = false`)
+- [x] `POST /api/login` y `POST /api/logout` con Laravel Sanctum (tokens)
+- [x] Middleware de roles (`administrador`, `hospital`, `donante`)
+- [x] Recuperación de contraseña por correo (enlace de 60 minutos, un solo uso)
+- [x] Administrador: listar y validar hospitales
+- [x] Notificaciones: listar, marcar como leída, contador de no leídas
+- [x] Tiempo real: **avisos push** (Web Push) que llegan aunque la app esté cerrada, en lugar de Laravel Reverb
 
 Frontend:
-- [ ] Login y registro
-- [ ] Guardar el token y rutas protegidas por rol
-- [ ] Layout general con menú según el rol
-- [ ] Campanita de notificaciones con Laravel Echo
+- [x] Login y registro
+- [x] Guardar el token y rutas protegidas por rol
+- [x] Layout general con menú según el rol
+- [x] Campanita de notificaciones con avisos push y sonido
 
 ### 👤 Maya — Donantes
 **Tablas:** `donantes`, `tipos_sangre`
@@ -64,14 +64,27 @@ Backend:
 API, colección Postman y pruebas: [guía del módulo 4](docs/MODULO4.md). No requiere nuevas migraciones.
 
 Frontend:
-- [ ] Donante: ver solicitudes/campañas, aceptar y elegir horario, ver mis citas
-- [ ] Hospital: agenda de citas, marcar asistencia, registrar donación
-- [ ] Campañas y dashboard con indicadores
+- [x] Donante: ver solicitudes/campañas, aceptar y elegir horario, ver mis citas
+- [x] Hospital: agenda de citas, marcar asistencia, registrar donación
+- [x] Campañas y dashboard con indicadores
 
 ### Tareas compartidas (al final)
-- [ ] Documentación de la API con Scribe y colección de Postman
+- [x] Documentación de la API con Scribe (http://localhost:8000/docs) y colección de Postman
 - [ ] Pruebas generales y corrección de errores
+- [ ] Correo real (Mailtrap o Gmail): falta poner las credenciales en el `.env`
+- [ ] Publicar la app con HTTPS (necesario para los avisos en el celular)
+- [ ] Instalar DonaVida como app en el celular (PWA)
+- [ ] Unir `develop` a `main` para la entrega
 - [ ] Preparar la defensa
+
+### Extras agregados (Mayerli)
+- [x] Avisos push con sonido para solicitudes urgentes
+- [x] Recordatorio automático 2 horas antes de la cita
+- [x] Aviso automático "¡Ya puedes donar otra vez!" al cumplir los 3 meses
+- [x] Contador de impacto real del donante (cada donación ayuda hasta a 3 personas)
+- [x] Compartir una urgencia por WhatsApp
+- [x] Mapa de la red para el administrador: dónde conviene hacer una campaña
+- [x] El donante no puede cambiar su grupo sanguíneo (solo el administrador)
 
 ## Orden de trabajo
 

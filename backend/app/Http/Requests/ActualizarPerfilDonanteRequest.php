@@ -37,7 +37,9 @@ class ActualizarPerfilDonanteRequest extends FormRequest
 
             // Datos de la tabla donantes
             'apellidos' => ['sometimes', 'required', 'string', 'max:100', Reglas::LETRAS],
-            'tipo_sangre_id' => ['sometimes', 'required', 'integer', 'exists:tipos_sangre,id'],
+            // El grupo sanguíneo no lo cambia el donante: decide a quién se avisa de cada urgencia
+            // y un cambio por error pondría en riesgo a un paciente. Solo el administrador lo corrige.
+            'tipo_sangre_id' => ['prohibited'],
             'fecha_nacimiento' => [
                 'sometimes',
                 'required',
@@ -67,7 +69,7 @@ class ActualizarPerfilDonanteRequest extends FormRequest
             ...Reglas::mensajes(),
             'fecha_nacimiento.before_or_equal' => 'Debes tener al menos 18 años para ser donante.',
             'fecha_nacimiento.after_or_equal' => 'Solo pueden donar personas de hasta 60 años.',
-            'tipo_sangre_id.exists' => 'El tipo de sangre elegido no existe.',
+            'tipo_sangre_id.prohibited' => 'El grupo sanguíneo no se puede cambiar. Si está mal, pide al administrador que lo corrija.',
             'distancia_maxima_km.between' => 'La distancia máxima debe estar entre 1 y 50 km.',
             'latitud.required_with' => 'Falta la latitud de tu ubicación.',
             'longitud.required_with' => 'Falta la longitud de tu ubicación.',
