@@ -142,6 +142,19 @@ MAIL_FROM_NAME="DonaVida"
 
 Después reinicia `php artisan queue:work`.
 
+**Opción C: Brevo (en el hosting).** Railway gratis bloquea SMTP, así que ahí los correos salen por la API de Brevo (HTTPS, 300 correos al día gratis):
+
+1. Crea la cuenta en brevo.com (plan gratis) y verifica tu teléfono.
+2. *Configuración → Remitentes*: verifica el correo que enviará.
+3. *Configuración → SMTP y API → Claves API*: crea una clave **restringida** con *Emails transaccionales: Todos*.
+
+```dotenv
+MAIL_MAILER=brevo_o_log           # si Brevo falla, el correo queda en el log y la página no se rompe
+BREVO_API_KEY=<la clave de Brevo>
+MAIL_FROM_ADDRESS=correo@verificado.com   # sin < > ni comillas
+MAIL_FROM_NAME=DonaVida
+```
+
 ## Publicar en internet (checklist)
 
 Para que los avisos lleguen a los celulares la app debe estar en una dirección **HTTPS**:
@@ -153,6 +166,22 @@ Para que los avisos lleguen a los celulares la app debe estar en una dirección 
 - [ ] Tarea cron cada minuto: `php artisan schedule:run`.
 - [ ] Frontend: `VITE_API_URL=https://<api>/api` y `npm run build`; subir la carpeta `frontend/dist`.
 - [ ] Que el servidor del frontend devuelva `index.html` en todas las rutas (por ejemplo `/donante/solicitudes`).
+
+### En Railway gratis (solo 3 servicios: MySQL, backend y frontend)
+
+La prueba gratis no deja crear los servicios "cola" y "tareas". Sin ellos todo funciona igual con estas variables en el backend:
+
+| Variable | Valor | Para qué |
+|---|---|---|
+| `QUEUE_CONNECTION` | `sync` | Los avisos push y los correos se envían al momento, sin `queue:work` |
+| `TAREAS_EN_PETICIONES` | `true` | Los recordatorios se revisan al usar la API (sin `schedule:work`) |
+| `TAREAS_CADA_SEGUNDOS` | `20` (demo) o `300` | Cada cuánto, como mucho, se revisan las citas próximas |
+| `MAIL_MAILER` | `brevo_o_log` | Correos reales con Brevo (ver "Correo real", opción C) |
+
+- Backend: *Root Directory* `/backend`, *Pre-Deploy Command* `sh ./railway/init-app.sh`, dominio en el puerto `8080`.
+- Frontend: *Root Directory* `/frontend` (usa su `Dockerfile`), variable `VITE_API_URL`, dominio en el puerto `3000`.
+- Opcional: un *volume* en el backend montado en `/app/storage/app` para que las fotos no se borren al volver a desplegar.
+- Opcional: [cron-job.org](https://cron-job.org) visitando `https://<api>/api/tipos-sangre` cada 5 minutos, para que los recordatorios salgan aunque nadie use la página.
 
 ## Probar el módulo de hospitales en Thunder Client
 
