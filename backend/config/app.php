@@ -71,6 +71,13 @@ return [
 
     'timezone' => 'UTC',
 
+    // Hosting sin servicio "tareas" (Railway gratis): los recordatorios se revisan
+    // al terminar las peticiones de la API. Ver app/Http/Middleware/TareasEnPeticiones.php
+    'tareas_en_peticiones' => (bool) env('TAREAS_EN_PETICIONES', false),
+    // Cada cuántos segundos, como mucho, se revisan las citas de las próximas 2 horas (mínimo 10).
+    // Para una demostración se puede bajar a 20 y el recordatorio llega casi al momento.
+    'tareas_cada_segundos' => (int) env('TAREAS_CADA_SEGUNDOS', 300),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

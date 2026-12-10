@@ -22,6 +22,11 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // Correos reales en el hosting (Railway bloquea SMTP en el plan gratis): brevo.com → SMTP & API → API Keys
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+    ],
+
     // Notificaciones push (módulo 1). Claves VAPID: se crean una sola vez con
     // `php artisan donavida:claves-push` y se copian al .env
     'webpush' => [

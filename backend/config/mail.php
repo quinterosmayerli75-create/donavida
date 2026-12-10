@@ -75,6 +75,12 @@ return [
             'channel' => env('MAIL_LOG_CHANNEL'),
         ],
 
+        // Brevo por HTTPS (MAIL_MAILER=brevo + BREVO_API_KEY). Para hostings que bloquean
+        // SMTP, como Railway gratis. Se registra en AppServiceProvider.
+        'brevo' => [
+            'transport' => 'brevo',
+        ],
+
         'array' => [
             'transport' => 'array',
         ],
@@ -83,6 +89,17 @@ return [
             'transport' => 'failover',
             'mailers' => [
                 'smtp',
+                'log',
+            ],
+            'retry_after' => 60,
+        ],
+
+        // Hosting: intenta Brevo y, si falla (clave mal puesta, límite diario), lo deja en el log.
+        // Así un problema con el correo nunca rompe acciones como publicar una solicitud.
+        'brevo_o_log' => [
+            'transport' => 'failover',
+            'mailers' => [
+                'brevo',
                 'log',
             ],
             'retry_after' => 60,

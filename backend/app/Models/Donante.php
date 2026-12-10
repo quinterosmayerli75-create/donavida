@@ -6,7 +6,6 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
 
 class Donante extends Model
 {
@@ -44,7 +43,8 @@ class Donante extends Model
 
     public function getFotoUrlAttribute(): ?string
     {
-        return $this->foto_ruta ? Storage::disk('public')->url($this->foto_ruta) : null;
+        // GET /api/fotos/{archivo} (routes/api.php): funciona aunque no exista public/storage
+        return $this->foto_ruta ? route('fotos.ver', basename($this->foto_ruta)) : null;
     }
 
     public function getTieneCarnetAttribute(): bool

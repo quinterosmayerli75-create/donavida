@@ -69,6 +69,42 @@ class RecordatoriosDonantesTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_en_el_hosting_los_avisos_salen_al_usar_la_api(): void
+    {
+        config(['app.tareas_en_peticiones' => true]);
+        // 10:00 en Bolivia (14:00 UTC): ya pasó la hora del aviso "ya puedes donar"
+        Date::setTestNow(Date::today()->setTime(14, 0));
+        $sofia = $this->donante('sofia');
+        $this->cita($sofia, Date::now()->addHour());
+
+        $this->getJson('/api/tipos-sangre')->assertOk();
+        $this->getJson('/api/tipos-sangre')->assertOk();
+
+        // Una sola vez cada aviso, aunque haya varias peticiones
+        $this->assertSame(1, Notificacion::where('tipo', 'cita')->count());
+        $this->assertSame(1, Notificacion::where('tipo', 'recordatorio')->where('usuario_id', $sofia->usuario_id)->count());
+    }
+
+    public function test_el_aviso_puede_donar_espera_a_las_nueve_de_bolivia(): void
+    {
+        config(['app.tareas_en_peticiones' => true]);
+        // 07:00 en Bolivia (11:00 UTC): todavía es temprano
+        Date::setTestNow(Date::today()->setTime(11, 0));
+
+        $this->getJson('/api/tipos-sangre')->assertOk();
+
+        $this->assertSame(0, Notificacion::where('tipo', 'recordatorio')->count());
+    }
+
+    public function test_sin_la_variable_la_api_no_manda_avisos(): void
+    {
+        $this->cita($this->donante('sofia'), Date::now()->addHour());
+
+        $this->getJson('/api/tipos-sangre')->assertOk();
+
+        $this->assertSame(0, Notificacion::whereIn('tipo', ['cita', 'recordatorio'])->count());
+    }
+
     private function donante(string $cuenta): Donante
     {
         return Usuario::where('email', $cuenta.'@donavida.test')->firstOrFail()->donante;

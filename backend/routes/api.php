@@ -19,6 +19,7 @@ use App\Http\Middleware\VerificarHospitalActivo;
 use App\Models\Rol;
 use App\Models\TipoSangre;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 /*
 |--------------------------------------------------------------------------
@@ -43,6 +44,17 @@ Route::get('/estado', function () {
 Route::get('/tipos-sangre', function () {
     return TipoSangre::orderBy('id')->get();
 });
+
+// Módulo 2 (Maya): foto de perfil del donante. Se entrega desde Laravel para no depender del
+// acceso directo public/storage (php artisan storage:link), que el hosting no crea.
+// Solo nombres generados por Laravel (letras y números + extensión de imagen): nada de "../"
+Route::get('/fotos/{archivo}', function (string $archivo) {
+    abort_unless(Storage::disk('public')->exists('fotos/'.$archivo), 404);
+
+    return Storage::disk('public')->response('fotos/'.$archivo, null, [
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->where('archivo', '[A-Za-z0-9]+\.(jpg|jpeg|png|webp)')->name('fotos.ver');
 
 // ---------- Módulo 1: Autenticación y usuarios (Mayerli) — rutas públicas ----------
 Route::post('/registro/donante', [AutenticacionController::class, 'registrarDonante']);

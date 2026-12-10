@@ -53,6 +53,19 @@ class RegistroValidacionesTest extends Modulo4TestCase
         $this->assertNotNull($respuesta->json('usuario.donante.foto_url'));
         $this->assertTrue($respuesta->json('usuario.donante.tiene_carnet'));
         $this->assertArrayNotHasKey('carnet_ruta', $respuesta->json('usuario.donante'));
+
+        // La foto se ve desde su URL, sin necesitar "php artisan storage:link" (hosting)
+        $this->get($respuesta->json('usuario.donante.foto_url'))->assertOk()->assertHeader('Content-Type', 'image/png');
+    }
+
+    public function test_la_ruta_de_fotos_no_deja_leer_otros_archivos(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('privado.txt', 'secreto');
+
+        $this->get('/api/fotos/no-existe.png')->assertNotFound();
+        $this->get('/api/fotos/..%2Fprivado.txt')->assertNotFound();
+        $this->get('/api/fotos/privado.txt')->assertNotFound();
     }
 
     public function test_nombres_solo_letras_y_telefono_ci_solo_numeros(): void

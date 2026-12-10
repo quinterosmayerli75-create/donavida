@@ -83,8 +83,19 @@ export function lugarDeCita(cita: CitaDonante): string {
   return cita.turno ? `${lugar} · Turno #${cita.turno}` : lugar
 }
 
-// Enlace de Google Maps para "Ver ruta" (busca la dirección en Cochabamba)
+// Punto exacto que el hospital marcó en el mapa: el de la campaña o el del hospital (null si no marcó nada)
+function puntoDeCita(cita: CitaDonante): { latitud: number; longitud: number } | null {
+  const punto = cita.campana ?? cita.solicitud?.hospital
+  if (!punto?.latitud || !punto.longitud) return null
+  return { latitud: Number(punto.latitud), longitud: Number(punto.longitud) }
+}
+
+// Enlace de Google Maps para "Ver ruta". Si el hospital marcó el lugar en el mapa, abre la ruta
+// directo a ese punto; si no, busca la dirección escrita en Cochabamba (como antes).
 export function enlaceRuta(cita: CitaDonante): string {
+  const punto = puntoDeCita(cita)
+  if (punto) return `https://www.google.com/maps/dir/?api=1&destination=${punto.latitud},${punto.longitud}`
+
   const destino = cita.campana ? cita.campana.lugar : `${hospitalDeCita(cita)}, ${cita.solicitud?.hospital?.direccion ?? ''}`
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${destino}, Cochabamba`)}`
 }

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\EstadoHospital;
 use App\Models\Hospital;
 use App\Models\Notificacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Módulo 1 (Mayerli): el administrador revisa y valida a los hospitales.
@@ -53,6 +55,9 @@ class AdministradorHospitalController extends Controller
                 'titulo' => 'Hospital validado',
                 'mensaje' => 'Tu hospital fue validado. Ya puedes publicar solicitudes y campañas.',
             ]);
+
+            // También por correo, porque el hospital todavía no entra a DonaVida para ver la campanita
+            Mail::to($hospital->usuario->email)->queue(new EstadoHospital($hospital->razon_social, validado: true));
         });
 
         return response()->json([
@@ -76,6 +81,9 @@ class AdministradorHospitalController extends Controller
 
             // Se cierran todas sus sesiones abiertas
             $hospital->usuario->tokens()->delete();
+
+            // Ya no puede entrar a ver la campanita: se le avisa por correo
+            Mail::to($hospital->usuario->email)->queue(new EstadoHospital($hospital->razon_social, validado: false));
         });
 
         return response()->json([

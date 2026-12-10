@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Mail\EstadoHospital;
+use App\Models\Hospital;
+use Illuminate\Support\Facades\Mail;
 use Tests\Modulo4TestCase;
 
 /**
@@ -109,5 +112,52 @@ class AdministradorApiTest extends Modulo4TestCase
         $this->getJson('/api/admin/campanas')->assertForbidden();
         $this->postJson("/api/admin/donantes", [])->assertForbidden();
         $this->putJson("/api/admin/hospitales/1", [])->assertForbidden();
+    }
+
+    public function test_al_validar_un_hospital_le_llega_un_correo(): void
+    {
+        $norte = Hospital::where('razon_social', 'Clínica Demo Norte')->firstOrFail();
+        $this->actuar('admin');
+
+        $this->patchJson("/api/admin/hospitales/{$norte->id}/validar")->assertOk();
+
+        Mail::assertQueued(EstadoHospital::class, fn (EstadoHospital $correo) => $correo->hasTo('norte@donavida.test')
+            && $correo->validado
+            && $correo->hospital === 'Clínica Demo Norte');
+        $this->assertDatabaseHas('notificaciones', ['usuario_id' => $norte->usuario_id, 'titulo' => 'Hospital validado']);
+    }
+
+    public function test_al_desactivar_un_hospital_le_llega_un_correo(): void
+    {
+        $central = Hospital::where('razon_social', 'Hospital Demo Central')->firstOrFail();
+        $this->actuar('admin');
+
+        $this->patchJson("/api/admin/hospitales/{$central->id}/desactivar")->assertOk();
+
+        Mail::assertQueued(EstadoHospital::class, fn (EstadoHospital $correo) => $correo->hasTo('central@donavida.test')
+            && ! $correo->validado);
+    }
+
+    public function test_sin_permiso_no_se_valida_ni_se_envia_correo(): void
+    {
+        $norte = Hospital::where('razon_social', 'Clínica Demo Norte')->firstOrFail();
+        $this->actuar('ana');
+
+        $this->patchJson("/api/admin/hospitales/{$norte->id}/validar")->assertForbidden();
+
+        Mail::assertNothingQueued();
+    }
+
+    public function test_el_correo_de_validacion_lleva_el_enlace_para_entrar(): void
+    {
+        config(['app.frontend_url' => 'https://donavida.ejemplo/']);
+
+        $validado = (new EstadoHospital('Clínica Demo Norte', validado: true))->render();
+        $this->assertStringContainsString('Tu hospital fue validado', $validado);
+        $this->assertStringContainsString('Clínica Demo Norte', $validado);
+        $this->assertStringContainsString('https://donavida.ejemplo/login', $validado);
+
+        $desactivado = (new EstadoHospital('Clínica Demo Norte', validado: false))->render();
+        $this->assertStringContainsString('Tu hospital fue desactivado', $desactivado);
     }
 }

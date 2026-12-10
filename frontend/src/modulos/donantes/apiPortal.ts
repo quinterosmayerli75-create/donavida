@@ -37,6 +37,9 @@ export interface CitaDonante {
     id: number
     nombre: string
     lugar: string
+    // Punto que el hospital marcó en el mapa para la campaña (puede faltar)
+    latitud?: string | null
+    longitud?: string | null
     fecha: string
     hora_inicio: string
     hora_fin: string
