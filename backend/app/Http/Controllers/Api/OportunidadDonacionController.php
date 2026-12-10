@@ -8,6 +8,9 @@ use App\Models\Solicitud;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * @group Donantes
+ */
 class OportunidadDonacionController extends Controller
 {
     public function solicitudes(Request $request): JsonResponse

@@ -1,8 +1,8 @@
-import { isAxiosError } from 'axios'
 import clienteApi from '../../api/cliente'
 
 // Módulo 2: Donantes (Maya)
-// Tipos de datos que devuelve la API y funciones para llamarla.
+// Tipos de datos y llamadas a las rutas del donante: perfil, ¿puedo donar? e historial.
+// (Las de solicitudes, citas y campañas están en ./apiPortal.ts)
 
 export interface PerfilDonante {
   id: number
@@ -21,16 +21,17 @@ export interface PerfilDonante {
   latitud: number | null
   longitud: number | null
   disponible: boolean
+  distancia_maxima_km: number
+  avisos_correo: boolean
   fecha_ultima_donacion: string | null
   puede_donar_hoy: boolean
 }
 
-// Campos que se pueden enviar al editar (todos opcionales)
+// Campos que se pueden enviar al editar (todos opcionales: solo cambia lo que se envía)
 export interface CambiosPerfil {
   nombre?: string
   apellidos?: string
   telefono?: string
-  tipo_sangre_id?: number
   fecha_nacimiento?: string
   sexo?: 'F' | 'M'
   peso_kg?: number | null
@@ -39,6 +40,8 @@ export interface CambiosPerfil {
   latitud?: number
   longitud?: number
   disponible?: boolean
+  distancia_maxima_km?: number
+  avisos_correo?: boolean
 }
 
 export interface EstadoPuedoDonar {
@@ -61,7 +64,9 @@ export interface Insignia {
 export interface Donacion {
   id: number
   fecha_donacion: string
+  tipo: 'sangre_total' | 'plaquetas'
   volumen_ml: number
+  atendido_por: string | null
   estado: 'valida' | 'anulada'
   observaciones: string | null
   origen: string | null
@@ -105,25 +110,14 @@ export async function obtenerTiposSangre(): Promise<TipoSangre[]> {
   return respuesta.data
 }
 
-// Errores de validación de Laravel (422): { campo: ["mensaje"] }
-export type ErroresCampos = Record<string, string[]>
-
-export function erroresDeValidacion(error: unknown): ErroresCampos {
-  if (isAxiosError(error) && error.response?.status === 422) {
-    return error.response.data.errors ?? {}
-  }
-  return {}
-}
-
-export function mensajeDeError(error: unknown): string {
-  if (isAxiosError(error)) {
-    return error.response?.data?.mensaje ?? error.response?.data?.message ?? 'No se pudo conectar con el servidor.'
-  }
-  return 'Ocurrió un error inesperado.'
-}
-
-// "2026-07-20" o "2026-07-20 09:00:00" → "20/07/2026"
-export function formatearFecha(fecha: string): string {
-  const [anio, mes, dia] = fecha.slice(0, 10).split('-')
-  return `${dia}/${mes}/${anio}`
+// Descarga el certificado PDF de una donación.
+// Se pide con axios (y no con un enlace normal) porque la ruta necesita el token del donante.
+export async function descargarCertificado(idDonacion: number): Promise<void> {
+  const respuesta = await clienteApi.get(`/donante/donaciones/${idDonacion}/certificado`, { responseType: 'blob' })
+  const url = URL.createObjectURL(respuesta.data)
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = `certificado-donacion-${idDonacion}.pdf`
+  enlace.click()
+  URL.revokeObjectURL(url)
 }

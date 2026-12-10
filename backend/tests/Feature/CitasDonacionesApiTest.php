@@ -40,6 +40,8 @@ class CitasDonacionesApiTest extends Modulo4TestCase
         Mail::assertQueued(ConfirmacionCita::class, fn ($mail) => $mail->hasTo($ana->email) && $mail->afterCommit);
         $mail = new ConfirmacionCita(Cita::findOrFail($respuesta->json('cita.id')));
         $this->assertStringContainsString('25/11/2026 10:00', $mail->render());
+        $this->getJson('/api/donante/citas')->assertOk()
+            ->assertJsonPath('citas.0.solicitud.hospital.whatsapp', $this->usuario('central')->hospital->whatsapp);
     }
 
     public function test_exige_exactamente_un_origen_y_un_horario_futuro(): void
@@ -139,6 +141,8 @@ class CitasDonacionesApiTest extends Modulo4TestCase
         $this->postJson('/api/donante/citas', [...$datos, 'fecha_hora' => $this->campana()->inicio()->subMinute()->toISOString()])->assertUnprocessable();
         $this->postJson('/api/donante/citas', [...$datos, 'fecha_hora' => $this->campana()->fin()->toISOString()])->assertUnprocessable();
         $this->postJson('/api/donante/citas', [...$datos, 'fecha_hora' => $this->campana()->inicio()->toISOString()])->assertCreated();
+        $this->getJson('/api/donante/citas')->assertOk()
+            ->assertJsonPath('citas.0.campana.hospital.whatsapp', $this->usuario('central')->hospital->whatsapp);
     }
 
     public function test_no_reserva_en_campana_finalizada_cancelada_o_vencida(): void

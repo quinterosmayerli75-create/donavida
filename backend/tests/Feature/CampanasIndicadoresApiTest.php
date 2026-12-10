@@ -64,7 +64,7 @@ class CampanasIndicadoresApiTest extends Modulo4TestCase
         $this->postJson('/api/hospital/campanas', $this->datosCampana(['hora_fin' => '12:00']))->assertUnprocessable();
         $this->postJson('/api/hospital/campanas', $this->datosCampana(['hora_fin' => '13:00']))->assertUnprocessable();
         $this->postJson('/api/hospital/campanas', $this->datosCampana(['estado' => 'finalizada']))->assertUnprocessable();
-        $this->patchJson('/api/hospital/campanas/'.$this->campana()->id, ['hora_inicio' => '14:00'])->assertUnprocessable();
+        $this->patchJson('/api/hospital/campanas/'.$this->campana()->id, ['hora_inicio' => '18:00'])->assertUnprocessable(); // después del cierre (17:00 UTC)
     }
 
     public function test_cupos_no_bajan_de_reservas_ni_se_cambia_su_horario_o_lugar(): void
@@ -92,6 +92,24 @@ class CampanasIndicadoresApiTest extends Modulo4TestCase
         $this->assertDatabaseCount('citas', 1);
         $this->actuar('ana');
         $this->postJson('/api/donante/citas', $this->reservaSolicitud())->assertCreated();
+    }
+
+    public function test_mis_citas_traen_el_punto_del_mapa_para_ver_la_ruta(): void
+    {
+        $this->campana()->update(['latitud' => -17.3801, 'longitud' => -66.1602]);
+        $this->actuar('ana');
+        $this->postJson('/api/donante/citas', $this->reservaSolicitud())->assertCreated();
+
+        $cita = $this->getJson('/api/donante/citas')->assertOk()->json('citas.0');
+        $this->assertEquals(-17.385, $cita['solicitud']['hospital']['latitud']);
+        $this->assertNotNull($cita['solicitud']['hospital']['longitud']);
+
+        // Cita de campaña: el punto propio de la campaña y también el del hospital
+        $this->patchJson("/api/donante/citas/{$cita['id']}/cancelar")->assertOk();
+        $this->postJson('/api/donante/citas', $this->reservaCampana())->assertCreated();
+        $campana = collect($this->getJson('/api/donante/citas')->json('citas'))->firstWhere('campana_id', $this->campana()->id);
+        $this->assertEquals(-17.3801, $campana['campana']['latitud']);
+        $this->assertNotNull($campana['campana']['hospital']['latitud']);
     }
 
     public function test_editar_con_reservas_acepta_el_mismo_horario_con_y_sin_segundos(): void

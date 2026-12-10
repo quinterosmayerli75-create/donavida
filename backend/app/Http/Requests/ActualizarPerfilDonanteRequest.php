@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Donante;
+use App\Support\Reglas;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -30,12 +31,15 @@ class ActualizarPerfilDonanteRequest extends FormRequest
 
         return [
             // Datos de la tabla usuarios
-            'nombre' => ['sometimes', 'required', 'string', 'max:100'],
-            'telefono' => ['sometimes', 'required', 'string', 'max:20'],
+            // Mismas reglas que el registro (app/Support/Reglas.php): nombres solo letras, teléfono solo números
+            'nombre' => ['sometimes', 'required', 'string', 'max:100', Reglas::LETRAS],
+            'telefono' => ['sometimes', ...Reglas::telefono()],
 
             // Datos de la tabla donantes
-            'apellidos' => ['sometimes', 'required', 'string', 'max:100'],
-            'tipo_sangre_id' => ['sometimes', 'required', 'integer', 'exists:tipos_sangre,id'],
+            'apellidos' => ['sometimes', 'required', 'string', 'max:100', Reglas::LETRAS],
+            // El grupo sanguíneo no lo cambia el donante: decide a quién se avisa de cada urgencia
+            // y un cambio por error pondría en riesgo a un paciente. Solo el administrador lo corrige.
+            'tipo_sangre_id' => ['prohibited'],
             'fecha_nacimiento' => [
                 'sometimes',
                 'required',
@@ -52,15 +56,21 @@ class ActualizarPerfilDonanteRequest extends FormRequest
             'latitud' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitud'],
             'longitud' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitud'],
             'disponible' => ['sometimes', 'required', 'boolean'],
+
+            // Preferencias de avisos
+            'distancia_maxima_km' => ['sometimes', 'required', 'integer', 'between:1,50'],
+            'avisos_correo' => ['sometimes', 'required', 'boolean'],
         ];
     }
 
     public function messages(): array
     {
         return [
+            ...Reglas::mensajes(),
             'fecha_nacimiento.before_or_equal' => 'Debes tener al menos 18 años para ser donante.',
             'fecha_nacimiento.after_or_equal' => 'Solo pueden donar personas de hasta 60 años.',
-            'tipo_sangre_id.exists' => 'El tipo de sangre elegido no existe.',
+            'tipo_sangre_id.prohibited' => 'El grupo sanguíneo no se puede cambiar. Si está mal, pide al administrador que lo corrija.',
+            'distancia_maxima_km.between' => 'La distancia máxima debe estar entre 1 y 50 km.',
             'latitud.required_with' => 'Falta la latitud de tu ubicación.',
             'longitud.required_with' => 'Falta la longitud de tu ubicación.',
         ];

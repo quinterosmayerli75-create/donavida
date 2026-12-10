@@ -10,6 +10,9 @@ use App\Models\TipoSangre;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * @group Indicadores
+ */
 class IndicadorController extends Controller
 {
     public function hospital(Request $request): JsonResponse

@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ActualizarPerfilDonanteRequest;
+use App\Models\Campana;
 use App\Models\Donacion;
 use App\Models\Donante;
+use App\Support\Distancia;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Módulo 2: Donantes (Maya)
@@ -16,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  * Todas las rutas usan el token del donante que inició sesión:
  * nadie puede ver ni editar el perfil de otra persona, porque el donante
  * siempre se obtiene del usuario dueño del token ($request->user()).
+ *
+ * @group Donantes
  */
 class DonanteController extends Controller
 {
@@ -116,6 +123,79 @@ class DonanteController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/donante/puntos-cercanos
+     * "Puntos de donación cerca": campañas próximas con cupos libres, ordenadas por distancia.
+     * Solo se muestran las que están dentro de la distancia máxima que eligió el donante.
+     * Si el donante no marcó su ubicación, se muestran las más próximas en fecha (sin distancia).
+     */
+    public function puntosCercanos(Request $request): JsonResponse
+    {
+        $donante = $this->donanteActual($request);
+
+        $puntos = Campana::whereIn('estado', ['programada', 'en_curso'])
+            ->whereDate('fecha', '>=', Carbon::today()->toDateString())
+            ->whereHas('hospital', fn ($consulta) => $consulta->where('verificado', true)->whereRelation('usuario', 'estado', 'activo'))
+            ->with('hospital:id,razon_social,direccion,latitud,longitud,whatsapp')
+            ->withCount(['citas as cupos_ocupados' => fn ($consulta) => $consulta->where('estado', '!=', 'cancelada')])
+            ->get()
+            ->filter(fn (Campana $campana) => $campana->fin()->isFuture() && $campana->cupos_ocupados < $campana->cupos)
+            ->map(function (Campana $campana) use ($donante) {
+                // Si la campaña no tiene ubicación propia, se usa la del hospital que la organiza
+                $conUbicacion = $campana->latitud !== null && $campana->longitud !== null;
+                $km = Distancia::kmEntre(
+                    $donante->latitud,
+                    $donante->longitud,
+                    $conUbicacion ? $campana->latitud : $campana->hospital->latitud,
+                    $conUbicacion ? $campana->longitud : $campana->hospital->longitud,
+                );
+
+                return [...CampanaController::presentar($campana), 'distancia_km' => $km === null ? null : round($km, 1)];
+            })
+            ->filter(fn (array $punto) => $punto['distancia_km'] === null || $punto['distancia_km'] <= $donante->distancia_maxima_km)
+            ->sortBy([
+                fn (array $a, array $b) => ($a['distancia_km'] ?? INF) <=> ($b['distancia_km'] ?? INF),
+                fn (array $a, array $b) => strcmp($a['inicio_utc'], $b['inicio_utc']),
+            ])
+            ->take(4)
+            ->values();
+
+        return response()->json([
+            'distancia_maxima_km' => $donante->distancia_maxima_km,
+            'tiene_ubicacion' => $donante->latitud !== null && $donante->longitud !== null,
+            'puntos' => $puntos,
+        ]);
+    }
+
+    /**
+     * GET /api/donante/donaciones/{donacion}/certificado
+     * Certificado en PDF de una donación válida del propio donante.
+     */
+    public function certificado(Request $request, string $donacion): Response
+    {
+        $donante = $this->donanteActual($request);
+
+        // Solo sus propias donaciones y solo las válidas (una anulada no se certifica)
+        $registro = $donante->donaciones()
+            ->where('estado', 'valida')
+            ->with(['cita.solicitud.hospital', 'cita.campana.hospital'])
+            ->findOrFail($donacion);
+
+        $datos = $this->formatearDonacion($registro);
+        $donante->loadMissing(['usuario', 'tipoSangre']);
+
+        $pdf = Pdf::loadView('certificados.donacion', [
+            'donante' => $donante,
+            'donacion' => $registro,
+            'hospital' => $datos['hospital'],
+            'origen' => $datos['origen'],
+            // La fecha se guarda en UTC; en el certificado va en hora de Bolivia
+            'fecha' => $registro->fecha_donacion->copy()->setTimezone('America/La_Paz'),
+        ])->setPaper('a5', 'landscape');
+
+        return $pdf->download('certificado-donacion-'.$registro->id.'.pdf');
+    }
+
     // ---------------------------------------------------------------------
     // Métodos de apoyo
     // ---------------------------------------------------------------------
@@ -155,6 +235,8 @@ class DonanteController extends Controller
             'latitud' => $this->aNumero($donante->latitud),
             'longitud' => $this->aNumero($donante->longitud),
             'disponible' => $donante->disponible,
+            'distancia_maxima_km' => $donante->distancia_maxima_km,
+            'avisos_correo' => $donante->avisos_correo,
             'fecha_ultima_donacion' => $donante->fecha_ultima_donacion?->toDateString(),
             'puede_donar_hoy' => $donante->puedeDonarHoy(),
         ];
@@ -184,8 +266,11 @@ class DonanteController extends Controller
 
         return [
             'id' => $donacion->id,
-            'fecha_donacion' => $donacion->fecha_donacion->toDateTimeString(),
+            // ISO con zona (UTC): el frontend lo muestra en hora de Bolivia
+            'fecha_donacion' => $donacion->fecha_donacion->toISOString(),
+            'tipo' => $donacion->tipo,
             'volumen_ml' => $donacion->volumen_ml,
+            'atendido_por' => $donacion->atendido_por,
             'estado' => $donacion->estado,
             'observaciones' => $donacion->observaciones,
             'origen' => $origen,

@@ -1,0 +1,21 @@
+{
+	# Railway ya pone el HTTPS
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8
+	}
+}
+
+:{$PORT:3000} {
+	root * dist
+	encode gzip
+
+	# El aviso push (sw.js) siempre se pide nuevo, para que los cambios lleguen
+	header /sw.js Cache-Control "no-cache"
+
+	# Rutas como /donante/solicitudes no son archivos: se responde index.html
+	# y React decide qué pantalla mostrar
+	try_files {path} /index.html
+	file_server
+}

@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * @group Citas, donaciones y campañas
+ */
 class CitaController extends Controller
 {
     public function __construct(private readonly GestionCitas $gestion) {}
@@ -75,10 +78,18 @@ class CitaController extends Controller
             $query->whereDate('fecha_hora', '<=', $filtros['hasta']);
         }
 
-        return response()->json(['citas' => $query
+        $citas = $query
             ->with(['donante.usuario:id,nombre', 'donante.tipoSangre', 'solicitud.tipoSangre',
-                'solicitud.hospital:id,razon_social,direccion', 'campana.hospital:id,razon_social', 'donacion'])
-            ->orderBy('fecha_hora')->orderBy('id')->get()]);
+                // latitud/longitud: el botón "Ver ruta" del donante lleva a Google Maps al punto que marcó el hospital
+                'solicitud.hospital:id,razon_social,direccion,latitud,longitud,whatsapp',
+                'campana.hospital:id,razon_social,direccion,latitud,longitud,whatsapp', 'donacion'])
+            ->orderBy('fecha_hora')->orderBy('id')->get();
+
+        // "Turno #N" (lo muestra el portal del donante): solo para las citas que siguen activas
+        $citas->each(fn (Cita $cita) => $cita->setAttribute('turno',
+            in_array($cita->estado, Cita::RESERVADAS, true) ? $cita->numeroTurno() : null));
+
+        return response()->json(['citas' => $citas]);
     }
 
     private function donante(Request $request): Donante

@@ -128,8 +128,9 @@ class DatosPruebaSeeder extends Seeder
             'descripcion' => 'Jornada de donación voluntaria (dato de prueba)',
             'lugar' => 'Plaza principal (dato de prueba)',
             'fecha' => Carbon::today()->addWeeks(2),
-            'hora_inicio' => '08:00',
-            'hora_fin' => '13:00',
+            // Las horas se guardan en UTC: 12:00–17:00 UTC = 08:00–13:00 en Bolivia (UTC−4)
+            'hora_inicio' => '12:00',
+            'hora_fin' => '17:00',
             'cupos' => 40,
         ]);
     }

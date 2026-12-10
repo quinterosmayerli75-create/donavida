@@ -123,7 +123,9 @@ class GestionCitas
             $donacion = $cita->donacion()->create([
                 'donante_id' => $donante->id,
                 'fecha_donacion' => $fecha,
+                'tipo' => $datos['tipo'] ?? 'sangre_total',
                 'volumen_ml' => $datos['volumen_ml'] ?? 450,
+                'atendido_por' => $datos['atendido_por'] ?? null,
                 'estado' => 'valida',
                 'observaciones' => $datos['observaciones'] ?? null,
             ]);

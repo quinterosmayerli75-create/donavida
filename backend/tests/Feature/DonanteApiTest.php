@@ -137,15 +137,13 @@ class DonanteApiTest extends TestCase
             ->assertJsonPath('perfil.puede_donar_hoy', true);
     }
 
-    public function test_el_donante_edita_ubicacion_disponibilidad_y_tipo_de_sangre(): void
+    public function test_el_donante_edita_ubicacion_y_disponibilidad(): void
     {
         $donante = $this->crearDonante();
         $this->iniciarSesionComo($donante);
-        $tipoAPositivo = TipoSangre::where('codigo', 'A+')->first();
 
         $this->putJson('/api/donante/perfil', [
             'nombre' => 'Ana María',
-            'tipo_sangre_id' => $tipoAPositivo->id,
             'latitud' => -17.3935,
             'longitud' => -66.157,
             'zona' => 'Cala Cala',
@@ -153,15 +151,26 @@ class DonanteApiTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('perfil.nombre', 'Ana María')
-            ->assertJsonPath('perfil.tipo_sangre.codigo', 'A+')
             ->assertJsonPath('perfil.zona', 'Cala Cala')
             ->assertJsonPath('perfil.disponible', false);
 
         $donante->refresh();
-        $this->assertSame($tipoAPositivo->id, $donante->tipo_sangre_id);
         $this->assertEquals(-17.3935, (float) $donante->latitud);
         $this->assertFalse($donante->disponible);
         $this->assertSame('Ana María', $donante->usuario->nombre);
+    }
+
+    public function test_el_donante_no_puede_cambiar_su_grupo_sanguineo(): void
+    {
+        $donante = $this->crearDonante();
+        $this->iniciarSesionComo($donante);
+        $tipoOriginal = $donante->tipo_sangre_id;
+
+        $this->putJson('/api/donante/perfil', [
+            'tipo_sangre_id' => TipoSangre::where('codigo', 'A+')->first()->id,
+        ])->assertStatus(422)->assertJsonValidationErrors('tipo_sangre_id');
+
+        $this->assertSame($tipoOriginal, $donante->refresh()->tipo_sangre_id);
     }
 
     public function test_no_acepta_menores_de_18_al_editar(): void
@@ -200,6 +209,17 @@ class DonanteApiTest extends TestCase
 
         $this->putJson('/api/donante/perfil', ['latitud' => 120, 'longitud' => -66.15])
             ->assertStatus(422)->assertJsonValidationErrors('latitud');
+    }
+
+    public function test_nombre_solo_letras_y_telefono_solo_numeros(): void
+    {
+        $this->iniciarSesionComo($this->crearDonante());
+
+        $this->putJson('/api/donante/perfil', ['nombre' => 'Ana123', 'apellidos' => 'R0jas', 'telefono' => '70-000'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nombre', 'apellidos', 'telefono']);
+
+        $this->putJson('/api/donante/perfil', ['nombre' => 'Ana María', 'telefono' => '70012345'])->assertOk();
     }
 
     public function test_editar_otro_dato_no_borra_la_ubicacion(): void
@@ -280,7 +300,7 @@ class DonanteApiTest extends TestCase
             ->assertJsonPath('total_donaciones', 3)               // pero solo cuentan las 3 válidas
             ->assertJsonPath('total_ml', 1350)
             ->assertJsonPath('insignia.titulo', 'Héroe nivel 2')
-            ->assertJsonPath('donaciones.0.fecha_donacion', '2026-03-01 09:00:00')   // la más reciente primero
+            ->assertJsonPath('donaciones.0.fecha_donacion', '2026-03-01T09:00:00.000000Z')   // la más reciente primero
             ->assertJsonPath('donaciones.0.estado', 'anulada')
             ->assertJsonPath('donaciones.1.hospital', 'Hospital Prueba');
     }

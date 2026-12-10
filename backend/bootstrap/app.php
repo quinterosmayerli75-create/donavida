@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\TareasEnPeticiones;
+use App\Http\Middleware\VerificarRol;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,9 +15,19 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // En el hosting (Railway) la app está detrás de un proxy que atiende el HTTPS:
+        // confiar en él hace que Laravel sepa que la dirección real es https.
+        $middleware->trustProxies(at: '*');
+
+        // Hosting sin servicio "tareas": los recordatorios se revisan al terminar cada petición
+        // de la API (solo si TAREAS_EN_PETICIONES=true; ver app/Http/Middleware/TareasEnPeticiones.php)
+        $middleware->api(append: [
+            TareasEnPeticiones::class,
+        ]);
+
         // Alias para proteger rutas por rol: ->middleware('rol:administrador')
         $middleware->alias([
-            'rol' => \App\Http\Middleware\VerificarRol::class,
+            'rol' => VerificarRol::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

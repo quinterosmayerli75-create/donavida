@@ -442,6 +442,52 @@
                             }
                         }
                     }
+                },
+                {
+                    "name": "Editar preferencias (distancia máxima y avisos por correo)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/donante/perfil",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "donante",
+                                "perfil"
+                            ]
+                        },
+                        "description": "distancia_maxima_km entre 1 y 50; avisos_correo true/false.",
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"distancia_maxima_km\": 15,\n    \"avisos_correo\": true\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
                 }
             ]
         },
@@ -515,6 +561,87 @@
                             ]
                         },
                         "description": "Donaciones (la más reciente primero), totales e insignia \"Héroe nivel X\".",
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Certificado PDF de una donación",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/donante/donaciones/1/certificado",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "donante",
+                                "donaciones",
+                                "1",
+                                "certificado"
+                            ]
+                        },
+                        "description": "Descarga el PDF (usa Send and Download). Solo donaciones válidas propias; otra persona recibe 404. Con sofia, las donaciones son 1, 2 y 3.",
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "4. Puntos de donación cerca",
+            "item": [
+                {
+                    "name": "Puntos de donación cerca",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/donante/puntos-cercanos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "donante",
+                                "puntos-cercanos"
+                            ]
+                        },
+                        "description": "Campañas próximas con cupos, ordenadas por distancia y dentro de la distancia máxima del donante.",
                         "auth": {
                             "type": "bearer",
                             "bearer": [

@@ -13,7 +13,9 @@ class Donacion extends Model
         'cita_id',
         'donante_id',
         'fecha_donacion',
+        'tipo',
         'volumen_ml',
+        'atendido_por',
         'estado',
         'observaciones',
     ];

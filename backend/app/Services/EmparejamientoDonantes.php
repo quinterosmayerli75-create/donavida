@@ -27,6 +27,24 @@ class EmparejamientoDonantes
             ->filter(fn (Donante $donante) => $donante->puedeDonarHoy());
     }
 
+    /**
+     * Donantes a los que se avisa de una solicitud nueva: los elegibles que están dentro de la
+     * "distancia máxima" que eligió cada uno en su perfil (módulo 2).
+     * Si el donante no marcó su ubicación no se puede medir la distancia, así que también se le avisa.
+     *
+     * @return EloquentCollection<int, Donante>
+     */
+    public function paraAvisar(TipoSangre $tipoReceptor, Hospital $hospital): EloquentCollection
+    {
+        return $this->elegibles($tipoReceptor)
+            ->filter(function (Donante $donante) use ($hospital) {
+                $km = $this->distanciaKm($hospital, $donante);
+
+                return $km === null || $km <= $donante->distancia_maxima_km;
+            })
+            ->load('usuario:id,nombre,email');
+    }
+
     public function ordenarPorDistancia(TipoSangre $tipoReceptor, Hospital $hospital): Collection
     {
         return $this->elegibles($tipoReceptor)

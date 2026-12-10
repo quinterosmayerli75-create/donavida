@@ -64,6 +64,10 @@ CREATE TABLE donantes (
     latitud                DECIMAL(10,7) NULL,
     longitud               DECIMAL(10,7) NULL,
     disponible             TINYINT(1) NOT NULL DEFAULT 1,
+    distancia_maxima_km    TINYINT UNSIGNED NOT NULL DEFAULT 10,   -- solo recibe avisos a esta distancia o menos
+    avisos_correo          TINYINT(1) NOT NULL DEFAULT 1,           -- además de la app, avisos por correo
+    foto_ruta             VARCHAR(255) NULL,
+    carnet_ruta            VARCHAR(255) NULL,
     fecha_ultima_donacion  DATE NULL,
     created_at             TIMESTAMP NULL,
     updated_at             TIMESTAMP NULL,
@@ -152,7 +156,9 @@ CREATE TABLE donaciones (
     cita_id         BIGINT UNSIGNED NOT NULL UNIQUE,
     donante_id      BIGINT UNSIGNED NOT NULL,
     fecha_donacion  DATETIME NOT NULL,
+    tipo            ENUM('sangre_total','plaquetas') NOT NULL DEFAULT 'sangre_total',
     volumen_ml      SMALLINT UNSIGNED NOT NULL DEFAULT 450,
+    atendido_por    VARCHAR(120) NULL,   -- personal que atendió la donación
     estado          ENUM('valida','anulada') NOT NULL DEFAULT 'valida',
     observaciones   TEXT NULL,
     created_at      TIMESTAMP NULL,

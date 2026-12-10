@@ -26,6 +26,7 @@ class Cita extends Model
     {
         return [
             'fecha_hora' => 'datetime',
+            'recordatorio_enviado_at' => 'datetime',
         ];
     }
 
@@ -47,6 +48,29 @@ class Cita extends Model
     public function donacion(): HasOne
     {
         return $this->hasOne(Donacion::class, 'cita_id');
+    }
+
+    /**
+     * Número de turno: posición de esta cita entre las citas (no canceladas) del mismo
+     * origen —la misma solicitud o la misma campaña— y del mismo día en hora de Bolivia,
+     * ordenadas por hora. Una cita cancelada no tiene turno (null).
+     */
+    public function numeroTurno(): ?int
+    {
+        if ($this->estado === 'cancelada') {
+            return null;
+        }
+
+        $dia = $this->fecha_hora->copy()->setTimezone('America/La_Paz');
+
+        return self::query()
+            ->where($this->solicitud_id !== null ? 'solicitud_id' : 'campana_id', $this->solicitud_id ?? $this->campana_id)
+            ->where('estado', '!=', 'cancelada')
+            ->whereBetween('fecha_hora', [$dia->copy()->startOfDay()->utc(), $dia->copy()->endOfDay()->utc()])
+            ->where(fn (Builder $antes) => $antes
+                ->where('fecha_hora', '<', $this->fecha_hora)
+                ->orWhere(fn (Builder $misma) => $misma->where('fecha_hora', $this->fecha_hora)->where('id', '<=', $this->id)))
+            ->count();
     }
 
     public function scopeDelHospital(Builder $query, int $hospitalId): Builder

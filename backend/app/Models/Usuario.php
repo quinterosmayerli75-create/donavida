@@ -62,6 +62,12 @@ class Usuario extends Authenticatable
         return $this->hasMany(Notificacion::class, 'usuario_id');
     }
 
+    /** Celulares y navegadores donde activó los avisos push. */
+    public function suscripcionesPush(): HasMany
+    {
+        return $this->hasMany(SuscripcionPush::class, 'usuario_id');
+    }
+
     public function tieneRol(string $nombreRol): bool
     {
         return $this->rol !== null && $this->rol->nombre === $nombreRol;

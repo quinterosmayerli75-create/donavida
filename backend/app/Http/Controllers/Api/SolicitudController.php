@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AvisoSolicitudUrgente;
 use App\Models\Donante;
 use App\Models\Solicitud;
 use App\Services\EmparejamientoDonantes;
@@ -11,8 +12,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @group Hospitales y solicitudes
+ */
 class SolicitudController extends Controller
 {
     public function __construct(private readonly EmparejamientoDonantes $emparejamiento) {}
@@ -31,7 +36,8 @@ class SolicitudController extends Controller
 
         $publicacion = DB::transaction(function () use ($hospital, $datos) {
             $solicitud = $hospital->solicitudes()->create($datos)->refresh()->load('tipoSangre');
-            $donantes = $this->emparejamiento->elegibles($solicitud->tipoSangre);
+            // Solo los donantes compatibles que están dentro de su distancia máxima (módulo 2)
+            $donantes = $this->emparejamiento->paraAvisar($solicitud->tipoSangre, $hospital);
 
             $notificaciones = $solicitud->notificaciones()->createMany($donantes->map(fn (Donante $donante) => [
                 'usuario_id' => $donante->usuario_id,
@@ -39,6 +45,11 @@ class SolicitudController extends Controller
                 'titulo' => 'Solicitud urgente de donación',
                 'mensaje' => "{$hospital->razon_social} publicó una solicitud de donación. Consulta sus detalles en DonaVida.",
             ])->all());
+
+            // Además de la app, correo para quienes activaron "Avisos por correo" (módulo 2).
+            // afterCommit: si la transacción falla, no se envía ningún correo.
+            $donantes->where('avisos_correo', true)->each(fn (Donante $donante) => Mail::to($donante->usuario->email)
+                ->queue((new AvisoSolicitudUrgente($solicitud, $donante->usuario->nombre))->afterCommit()));
 
             return [
                 'solicitud' => $solicitud,

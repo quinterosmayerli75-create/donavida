@@ -30,14 +30,37 @@ class Donante extends Model
         'longitud',
         'disponible',
         'fecha_ultima_donacion',
+        'distancia_maxima_km',
+        'avisos_correo',
+        'foto_ruta',
+        'carnet_ruta',
     ];
+
+    // Las rutas internas de los archivos no se envían; en su lugar va la URL de la foto
+    protected $hidden = ['foto_ruta', 'carnet_ruta'];
+
+    protected $appends = ['foto_url', 'tiene_carnet'];
+
+    public function getFotoUrlAttribute(): ?string
+    {
+        // GET /api/fotos/{archivo} (routes/api.php): funciona aunque no exista public/storage
+        return $this->foto_ruta ? route('fotos.ver', basename($this->foto_ruta)) : null;
+    }
+
+    public function getTieneCarnetAttribute(): bool
+    {
+        return $this->carnet_ruta !== null;
+    }
 
     protected function casts(): array
     {
         return [
             'fecha_nacimiento' => 'date',
             'fecha_ultima_donacion' => 'date',
+            'aviso_puede_donar_para' => 'date',
             'disponible' => 'boolean',
+            'avisos_correo' => 'boolean',
+            'distancia_maxima_km' => 'integer',
             'peso_kg' => 'decimal:2',
             'latitud' => 'decimal:7',
             'longitud' => 'decimal:7',

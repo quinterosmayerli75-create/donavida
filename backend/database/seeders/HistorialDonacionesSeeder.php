@@ -36,7 +36,7 @@ class HistorialDonacionesSeeder extends Seeder
             $donante = Donante::whereHas('usuario', fn ($consulta) => $consulta->where('email', $email))->first();
 
             foreach ($mesesAtras as $meses) {
-                $fecha = Carbon::today()->subMonths($meses)->setTime(9, 0);
+                $fecha = Carbon::today()->subMonths($meses)->setTime(13, 0); // 13:00 UTC = 09:00 en Bolivia
 
                 $campana = Campana::create([
                     'hospital_id' => $hospital->id,
@@ -44,8 +44,9 @@ class HistorialDonacionesSeeder extends Seeder
                     'descripcion' => 'Campaña pasada (dato de prueba del historial)',
                     'lugar' => 'Hospital Demo Central',
                     'fecha' => $fecha->toDateString(),
-                    'hora_inicio' => '08:00',
-                    'hora_fin' => '13:00',
+                    // En UTC: 12:00–17:00 UTC = 08:00–13:00 en Bolivia (UTC−4)
+                    'hora_inicio' => '12:00',
+                    'hora_fin' => '17:00',
                     'cupos' => 30,
                     'estado' => 'finalizada',
                 ]);
@@ -61,7 +62,9 @@ class HistorialDonacionesSeeder extends Seeder
                     'cita_id' => $cita->id,
                     'donante_id' => $donante->id,
                     'fecha_donacion' => $fecha,
+                    'tipo' => 'sangre_total',
                     'volumen_ml' => 450,
+                    'atendido_por' => 'Lic. Personal Demo',   // dato de prueba
                     'estado' => 'valida',
                 ]);
             }
